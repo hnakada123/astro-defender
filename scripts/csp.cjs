@@ -5,7 +5,7 @@ const { join, resolve } = require("node:path");
 
 const root = resolve(__dirname, "..");
 const charset = /^([ \t]*)<meta charset="utf-8">/m;
-const generated = /\r?\n[ \t]*<meta http-equiv="Content-Security-Policy" content="[^"]*">\r?\n[ \t]*<script data-frame-guard>[^<]*<\/script>/;
+const generated = /\r?\n[ \t]*<meta http-equiv="Content-Security-Policy" content="[^"]*">\r?\n[ \t]*<script data-frame-guard>[^<]*<\/script>/i;
 // GitHub Pages では frame-ancestors を応答ヘッダーに設定できない。親ページは遷移させない。
 const guard = 'if (self !== top) { document.documentElement.hidden = true; document.documentElement.inert = true; location.replace("about:blank"); }';
 
@@ -21,10 +21,10 @@ function securePage(html) {
   }
   const scripts = [hash(guard)];
   const styles = [];
-  if (/<script src=/.test(source)) scripts.push("'self'");
-  if (/<link rel="stylesheet"/.test(source)) styles.push("'self'");
-  for (const [, code] of source.matchAll(/<script>([\s\S]*?)<\/script>/g)) scripts.push(hash(code));
-  for (const [, css] of source.matchAll(/<style>([\s\S]*?)<\/style>/g)) styles.push(hash(css));
+  if (/<script src=/i.test(source)) scripts.push("'self'");
+  if (/<link rel="stylesheet"/i.test(source)) styles.push("'self'");
+  for (const [, code] of source.matchAll(/<script\s*>([\s\S]*?)<\/script\s*>/gi)) scripts.push(hash(code));
+  for (const [, css] of source.matchAll(/<style\s*>([\s\S]*?)<\/style\s*>/gi)) styles.push(hash(css));
   const policy = [
     "default-src 'none'", "base-uri 'none'", "object-src 'none'", "form-action 'none'",
     "img-src 'self'", "font-src 'self'", "script-src " + scripts.join(" "),

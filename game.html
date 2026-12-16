@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; script-src 'sha256-+iTfiMhmFSLrcug6LbCeAahUp1gmZq57oPi8KUs3T5g=' 'sha256-tiAE7wejTB8WjubZ9kI3zwGudaF9Jmdi8bn29MbmmO4='; style-src 'sha256-/fiXcsd5IIKfnd1LlA52E91nRXke0RZ1/u8IlYbtyCk='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; script-src 'sha256-+iTfiMhmFSLrcug6LbCeAahUp1gmZq57oPi8KUs3T5g=' 'sha256-2qyg7nLZTGCmaNCNL4TAkmQT6Ga15V7H8uMqjqtfeaU='; style-src 'sha256-/fiXcsd5IIKfnd1LlA52E91nRXke0RZ1/u8IlYbtyCk='">
 <script data-frame-guard>if (self !== top) { document.documentElement.hidden = true; document.documentElement.inert = true; location.replace("about:blank"); }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ASTRO DEFENDER</title>
@@ -952,7 +952,7 @@ let form;
 let totalAces = 0, arcFlash = null;
 let bannerT = 0, freezeT = 0;
 let pBullets = [], eBullets = [];
-let saucer = null, saucerT;
+let saucer = null, saucerDelay;
 let barriers = [], particles = [], popups = [], rings = [], powerups = [];
 const combo = { n: 0, t: 0, mult: 1 };
 function newEquipment() { return { wide: 0, rapid: 0, shield: 0, beam: 0 }; }
@@ -1104,7 +1104,7 @@ function makeWave() {
   }
   aliveN = aliens.length;
   pBullets = []; eBullets = []; particles = []; popups = []; rings = []; powerups = [];
-  saucer = null; saucerSoundStop(); saucerT = rand(10, 20);
+  saucer = null; saucerSoundStop(); saucerDelay = rand(10, 20);
   bannerT = 1.3; freezeT = 0;
   waveNoDamage = true; perfectBonus = 0;
   resetCombo(); // コンボはウェーブごとに数え直す(次のウェーブの最初の撃破で前のウェーブから続けない)
@@ -1970,7 +1970,7 @@ function killSaucer() {
   spawnBurst(saucer.x + 16, saucer.y + 7, "#ffb454", 20, 150);
   spawnRing(saucer.x + 16, saucer.y + 7, "#ffb454", 220, 0.4);
   sfx.saucerKill();
-  saucer = null; saucerSoundStop(); saucerT = rand(14, 26);
+  saucer = null; saucerSoundStop(); saucerDelay = rand(14, 26);
 }
 
 function hitPlayer() {
@@ -2147,8 +2147,8 @@ function updateEnemyFire(dt) {
 }
 
 function updateSaucer(dt) {
-  saucerT -= dt;
-  if (!saucer && saucerT <= 0 && aliveN > 4) {
+  saucerDelay -= dt;
+  if (!saucer && saucerDelay <= 0 && aliveN > 4) {
     const fromLeft = Math.random() < 0.5;
     saucer = {
       x: fromLeft ? -34 : W + 2, y: 62, w: 32, h: 14,
@@ -2160,7 +2160,7 @@ function updateSaucer(dt) {
     rememberPosition(saucer);
     saucer.x += saucer.vx * dt;
     if (saucer.x > W + 40 || saucer.x < -74) {
-      saucer = null; saucerSoundStop(); saucerT = rand(14, 26);
+      saucer = null; saucerSoundStop(); saucerDelay = rand(14, 26);
     }
   }
 }

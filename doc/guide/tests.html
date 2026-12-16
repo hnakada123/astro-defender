@@ -74,7 +74,7 @@
 <article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 20 · 全23項目</p><h1>ゲームロジックのテスト</h1><p class="lead">ブラウザ部分を置き換え、本番のJavaScriptに対してルールを検証します。</p><p class="source-ref">主な参照先：tests/helpers/game.cjs / node:test / vm</p></header>
 <h2 id="section-1">本体からスクリプトを取り出して実行する</h2>
 <figure class="code-block"><figcaption><span>tests/helpers/game.cjs · L5–6</span><a href="https://github.com/hnakada123/astro-defender/blob/main/tests/helpers/game.cjs#L5-L6">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="tests/helpers/game.cjs · L5–6"><code>const html = readFileSync(join(__dirname, &quot;..&quot;, &quot;..&quot;, &quot;game.html&quot;), &quot;utf8&quot;);
-const source = html.match(/&lt;script&gt;([\s\S]*?)&lt;\/script&gt;/)[1];</code></pre></figure>
+const source = html.match(/&lt;script\s*&gt;([\s\S]*?)&lt;\/script\s*&gt;/i)[1];</code></pre></figure>
 <p>テスト用にゲームを別実装するのではなく、<code>game.html</code> の script 内を読み込んで Node.js の <code>vm</code> で実行します。Canvas、DOM、音声、時刻、フレームの予約などは簡単な代用品へ置き換えます。ゲームのルールを担う関数は本番のものです。<code>loadPage()</code> でタイトル画面から確認できます。通常のテストでは <code>game()</code> が <code>startGame()</code> を呼び、<code>prepareWave()</code> で開始バナーと無敵時間を0にします。編隊の単発射撃、円盤、通常の単独突入のタイマーは <code>Infinity</code> になります。小隊の発進、ラスト突入、3方向弾、ルミナの攻撃は別のタイマーで動きます。</p>
 <p>Bカプセルを指定した回数だけ拾わせる <code>collectBeam(times = 1)</code> もここで定義しており、<code>collectBeam(4)</code> で連結砲を4門そろえられます。</p>
 <h2 id="section-2">状態を用意し、操作して、結果を調べる</h2>

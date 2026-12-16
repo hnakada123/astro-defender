@@ -9,7 +9,7 @@ const read = file => readFileSync(resolve(__dirname, file), "utf8");
 const baseCommit = "b8e9c2b131e10137b4c69890a78e96549130f275";
 function build() {
   const base = execFileSync("git", ["--no-replace-objects", "show", baseCommit + ":game.html"], { cwd: __dirname, encoding: "utf8" });
-  const match = base.match(/<script>([\s\S]*?)<\/script>/);
+  const match = base.match(/<script\s*>([\s\S]*?)<\/script\s*>/i);
   if (!match) throw new Error("game.html のスクリプトが見つかりません");
   const engine = match[1].replaceAll('"astro-defender-', '"boss-trial-');
   const script = [engine, read("lumina.js"), read("art.js"), read("trial.js")].join("\n");

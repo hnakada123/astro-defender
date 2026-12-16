@@ -1099,7 +1099,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 <span class="ln">1104</span>  }
 <span class="ln">1105</span>  aliveN = aliens.length;
 <span class="ln">1106</span>  pBullets = []; eBullets = []; particles = []; popups = []; rings = []; powerups = [];
-<span class="ln">1107</span>  saucer = <span class="t-k">null</span>; <span class="t-f">saucerSoundStop</span>(); saucerT = <span class="t-f">rand</span>(<span class="t-n">10</span>, <span class="t-n">20</span>);
+<span class="ln">1107</span>  saucer = <span class="t-k">null</span>; <span class="t-f">saucerSoundStop</span>(); saucerDelay = <span class="t-f">rand</span>(<span class="t-n">10</span>, <span class="t-n">20</span>);
 <span class="ln">1108</span>  bannerT = <span class="t-n">1.3</span>; freezeT = <span class="t-n">0</span>;
 <span class="ln">1109</span>  waveNoDamage = <span class="t-k">true</span>; perfectBonus = <span class="t-n">0</span>;
 <span class="ln">1110</span>  <span class="t-f">resetCombo</span>(); <span class="t-c">// コンボはウェーブごとに数え直す(次のウェーブの最初の撃破で前のウェーブから続けない)</span>
@@ -2246,7 +2246,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 
   <h3>What carries over to the next wave</h3>
   <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L1106–1114</span><span class="ttl">the second half of makeWave()</span></div><pre><code><span class="ln">1106</span>  pBullets = []; eBullets = []; particles = []; popups = []; rings = []; powerups = [];
-<span class="ln">1107</span>  saucer = <span class="t-k">null</span>; <span class="t-f">saucerSoundStop</span>(); saucerT = <span class="t-f">rand</span>(<span class="t-n">10</span>, <span class="t-n">20</span>);
+<span class="ln">1107</span>  saucer = <span class="t-k">null</span>; <span class="t-f">saucerSoundStop</span>(); saucerDelay = <span class="t-f">rand</span>(<span class="t-n">10</span>, <span class="t-n">20</span>);
 <span class="ln">1108</span>  bannerT = <span class="t-n">1.3</span>; freezeT = <span class="t-n">0</span>;
 <span class="ln">1109</span>  waveNoDamage = <span class="t-k">true</span>; perfectBonus = <span class="t-n">0</span>;
 <span class="ln">1110</span>  <span class="t-f">resetCombo</span>(); <span class="t-c">// コンボはウェーブごとに数え直す(次のウェーブの最初の撃破で前のウェーブから続けない)</span>
@@ -3013,7 +3013,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 
   <h3>Running the production code in Node</h3>
   <div class="code"><div class="code-head"><span class="file">tests/helpers/game.cjs</span><span class="lines">L5–6</span><span class="ttl">pull just the &lt;script&gt; body out of game.html</span></div><pre><code><span class="ln">5</span><span class="t-k">const</span> html = <span class="t-f">readFileSync</span>(<span class="t-f">join</span>(__dirname, <span class="t-s">".."</span>, <span class="t-s">".."</span>, <span class="t-s">"game.html"</span>), <span class="t-s">"utf8"</span>);
-<span class="ln">6</span><span class="t-k">const</span> source = html.<span class="t-f">match</span>(/&lt;script&gt;([\s\S]*?)&lt;\/script&gt;/)[<span class="t-n">1</span>];</code></pre></div>
+<span class="ln">6</span><span class="t-k">const</span> source = html.<span class="t-f">match</span>(/&lt;script\s*&gt;([\s\S]*?)&lt;\/script\s*&gt;/i)[<span class="t-n">1</span>];</code></pre></div>
   <div class="code"><div class="code-head"><span class="file">tests/helpers/game.cjs</span><span class="lines">L43–52</span><span class="ttl">replace the browser pieces with stubs and run it</span></div><pre><code><span class="ln">43</span>  <span class="t-k">const</span> window = { ...<span class="t-f">eventTarget</span>(), AudioContext: class { state = <span class="t-s">&quot;running&quot;</span>; } };
 <span class="ln">44</span>  <span class="t-k">const</span> storage = <span class="t-k">new</span> <span class="t-f">Map</span>([[<span class="t-s">&quot;astro-defender-muted&quot;</span>, <span class="t-s">&quot;1&quot;</span>], [<span class="t-s">&quot;boss-trial-muted&quot;</span>, <span class="t-s">&quot;1&quot;</span>]]);
 <span class="ln">45</span>  <span class="t-k">const</span> context = vm.<span class="t-f">createContext</span>({

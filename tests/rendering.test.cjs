@@ -13,7 +13,7 @@ test("the title screen draws and switches languages before the first game starts
   run.event("keydown", { key: " " });
   run("update(1 / 60); draw(5.1)");
   assert.ok(run('state === "play" && form.pattern === patternFor(1) && aliveN === TOTAL'));
-  assert.ok(run("active.beam === 0 && nextLife === FIRST_LIFE && Number.isFinite(saucerT)"));
+  assert.ok(run("active.beam === 0 && nextLife === FIRST_LIFE && Number.isFinite(saucerDelay)"));
 });
 
 test("nebula images land on whole pixels and reuse the sky between refreshes", () => {

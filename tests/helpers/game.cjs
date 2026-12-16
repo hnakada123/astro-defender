@@ -3,7 +3,7 @@ const { join } = require("node:path");
 const vm = require("node:vm");
 
 const html = readFileSync(join(__dirname, "..", "..", "game.html"), "utf8");
-const source = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const source = html.match(/<script\s*>([\s\S]*?)<\/script\s*>/i)[1];
 
 function eventTarget() {
   const listeners = new Map();
@@ -82,7 +82,7 @@ function game() {
   run(`
     function prepareWave() {
       player.inv = 0; bannerT = 0;
-      form.fireT = form.flightT = saucerT = Infinity;
+      form.fireT = form.flightT = saucerDelay = Infinity;
     }
     startGame(); prepareWave();
     function collectBeam(times = 1) {

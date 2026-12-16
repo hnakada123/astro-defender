@@ -4,7 +4,7 @@ const { loadPage } = require("../../tests/helpers/game.cjs");
 const { build } = require("./build.cjs");
 const { securePage } = require("../../scripts/csp.cjs");
 const page = build();
-const script = page.match(/<script>([\s\S]*?)<\/script>/)[1];
+const script = page.match(/<script\s*>([\s\S]*?)<\/script\s*>/i)[1];
 
 function duel() {
   const run = loadPage(page, script);

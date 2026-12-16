@@ -32,7 +32,7 @@ test("every page restricts scripts and styles before loading resources", () => {
 
 test("framed pages hide their own content and only replace their own location", () => {
   const html = readFileSync(require.resolve("../game.html"), "utf8");
-  const script = html.match(/<script data-frame-guard>(.*?)<\/script>/)[1];
+  const script = html.match(/<script data-frame-guard>(.*?)<\/script>/i)[1];
   for (const embedded of [true, false]) {
     const self = {}, top = embedded ? {} : self;
     const documentElement = { hidden: false, inert: false };
