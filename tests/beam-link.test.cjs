@@ -2,6 +2,12 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const { game } = require("./helpers/game.cjs");
 
+function fireOnce(run) {
+  run.event("keydown", { key: " " });
+  run("updatePlay(0)");
+  run.event("keyup", { key: " " });
+}
+
 test("B capsules can drop, fall, and be collected; each pickup adds one cannon up to four", () => {
   const run = game();
   run(`
@@ -28,7 +34,9 @@ test("B capsules can drop, fall, and be collected; each pickup adds one cannon u
 
 test("linked cannons fire with the main gun, one beam per cannon on screen, outside the main bullet allowance", () => {
   const run = game();
-  run("collectBeam(2); shooting = true; updatePlay(0)");
+  run("collectBeam(2)");
+  run.event("pointerdown", { clientX: 240 });
+  run("updatePlay(0)");
   assert.equal(run("pBullets.filter(p => p.beam).length"), 2);
   assert.equal(run("pBullets.filter(p => !p.beam).length"), 1);
   assert.equal(run("pBullets.filter(p => p.beam).every(p => Math.abs(p.x + p.w / 2 - player.x) === 24)"), true);
@@ -43,12 +51,9 @@ test("linked cannons fire with the main gun, one beam per cannon on screen, outs
 
 test("four cannons work alongside wide shots, rapid fire, and a shield", () => {
   const run = game();
-  run(`
-    collectBeam(4);
-    applyPU("wide"); applyPU("rapid"); applyPU("shield");
-    keys.fire = true;
-    updatePlay(0);
-  `);
+  run('collectBeam(4); applyPU("wide"); applyPU("rapid"); applyPU("shield")');
+  run.event("keydown", { key: " " });
+  run("updatePlay(0)");
   assert.equal(run("pBullets.length"), 7);
   assert.equal(run("pBullets.filter(p => p.beam).length"), 4);
   assert.equal(run("pBullets.filter(p => !p.beam && p.vx !== 0).length"), 2);
@@ -61,8 +66,9 @@ test("four cannons work alongside wide shots, rapid fire, and a shield", () => {
 
 test("a fired beam destroys an alien and awards points only once", () => {
   const run = game();
+  run("collectBeam()");
+  fireOnce(run);
   run(`
-    collectBeam(); shooting = true; updatePlay(0); shooting = false;
     const beam = pBullets.find(p => p.beam);
     const target = alienRect(aliens[0]);
     beam.x = target.x + 2; beam.y = target.y;
@@ -79,8 +85,9 @@ test("a fired beam destroys an alien and awards points only once", () => {
 
 test("a fired beam destroys a bonus saucer", () => {
   const run = game();
+  run("collectBeam()");
+  fireOnce(run);
   run(`
-    collectBeam(); shooting = true; updatePlay(0); shooting = false;
     const beam = pBullets.find(p => p.beam);
     saucer = { x: beam.x - 8, y: 62, w: 32, h: 14, vx: 0 };
     beam.y = saucer.y;
@@ -97,17 +104,16 @@ test("every player shot passes through friendly barriers, while enemy bullets st
   run(`
     collectBeam(4); applyPU("wide");
     const cover = JSON.stringify(barriers);
-    let passed = 0;
-    // 4 つのバリアそれぞれの真下から、通常弾・3方向弾・連結ビームを同時に撃ち上げる。
-    for (const b of barriers) {
-      player.x = mouseX = clampPlayerX(b.x + b.w / 2); player.cool = 0;
-      shooting = true; updatePlay(0); shooting = false;
-      for (let i = 0; i < 20; i++) updatePlay(0.01);
-      passed += pBullets.filter(p => p.y + p.h < b.y).length;
-      pBullets = [];
-    }
   `);
-  assert.equal(run("passed"), 28);
+  // 4 つのバリアそれぞれの真下から、通常弾・3方向弾・連結ビームを同時に撃ち上げる。
+  for (const b of run("barriers")) {
+    run(`player.x = ${b.x + b.w / 2}; player.cool = 0`);
+    run.event("pointermove", { clientX: b.x + b.w / 2, buttons: 0 });
+    fireOnce(run);
+    run.advance(20, 100);
+    assert.equal(run(`pBullets.filter(p => p.y + p.h < ${b.y}).length`), 7);
+    run("pBullets = []");
+  }
   assert.equal(run("JSON.stringify(barriers) === cover"), true);
   run(`
     const target = barriers[1];
@@ -116,8 +122,9 @@ test("every player shot passes through friendly barriers, while enemy bullets st
   `);
   assert.equal(run("eBullets.length"), 0);
   assert.equal(run("JSON.stringify(barriers) === cover"), false);
+  run("barriers = []; player.cool = 0");
+  fireOnce(run);
   run(`
-    barriers = []; player.cool = 0; shooting = true; updatePlay(0); shooting = false;
     const nextBeam = pBullets.find(p => p.beam);
     pBullets = [nextBeam];
     eBullets = [{ x: nextBeam.x, y: nextBeam.y, w: 3, h: 9, vy: 0 }];
@@ -163,17 +170,19 @@ test("links last beyond timed power-ups and survive the next wave", () => {
   `);
   assert.equal(run("active.wide"), 0);
   assert.equal(run("active.beam"), 1);
-  run("aliens.forEach(a => a.alive = false); aliveN = 0; updatePlay(0); update(1.7)");
+  run.keep(0);
+  run("updatePlay(0); update(1.7)");
   assert.equal(run("wave"), 2);
   assert.equal(run("active.beam"), 1);
 });
 
 test("linked cannons stay on screen when acquired at the edge and with either control mode", () => {
   const run = game();
-  run("player.x = mouseX = 0; collectBeam(4)");
+  run("player.x = input.mouseX = 0; collectBeam(4)");
   assert.equal(run("BEAM_OFFSETS.every(offset => player.x + offset - CANNON_IMG.width / 2 >= 0)"), true);
-  run("mouseX = W; updatePlay(0.05)");
+  run("input.mouseX = W; updatePlay(0.05)");
   assert.equal(run("BEAM_OFFSETS.every(offset => player.x + offset + CANNON_IMG.width / 2 <= W)"), true);
-  run("inputMode = 'keys'; keys.left = true; for (let i = 0; i < 40; i++) updatePlay(0.05)");
+  run.event("keydown", { key: "ArrowLeft" });
+  run.advance(40, 20);
   assert.equal(run("BEAM_OFFSETS.every(offset => player.x + offset - CANNON_IMG.width / 2 >= 0)"), true);
 });

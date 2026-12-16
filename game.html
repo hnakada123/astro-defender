@@ -63,7 +63,7 @@
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico?v=20261009-2" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" href="assets/icons/favicon-16.png?v=20261009-2" sizes="16x16"><link rel="icon" type="image/png" href="assets/icons/favicon-32.png?v=20261009-2" sizes="32x32"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=20261009-2" sizes="180x180"></head>
 <body>
-<div class="frame"><canvas id="game" width="480" height="640"></canvas></div>
+<div class="frame"><canvas id="game" tabindex="-1" width="480" height="640"></canvas></div>
 <div class="actions">
   <button id="laserButton" type="button" disabled>Z 合体レーザー 0%</button>
   <button id="bombButton" type="button" disabled>X ボム ×2</button>
@@ -868,11 +868,27 @@ const ROW_TYPE = ["a", "b", "b", "c", "c"];
 const TOTAL = ROWS * COLS;
 // ルミナまでの4ウェーブで編隊の輪郭を変える。数値は各列を下げる距離(px)。
 const FORMATIONS = [
-  { name: "ARROW", color: MINT, dy: [0, 14, 28, 42, 56, 56, 42, 28, 14, 0] },
-  { name: "TWIN WING", color: "#ff9ad8", dy: [0, 24, 48, 24, 0, 0, 24, 48, 24, 0] },
-  { name: "CRESCENT", color: "#94b4ff", dy: [54, 32, 16, 6, 0, 0, 6, 16, 32, 54] },
-  { name: "ZIGZAG", color: "#ffac62", dy: [0, 32, 8, 40, 16, 48, 24, 56, 32, 0] },
+  { name: "ARROW", color: MINT, dy: [0, 14, 28, 42, 56, 56, 42, 28, 14, 0],
+    path: (u, dir, angle) => ({
+      x: W / 2 + dir * (u - 0.5) * 366,
+      y: 328 + 64 * Math.sin(angle) + 24 * Math.sin(4 * angle),
+    }) },
+  { name: "TWIN WING", color: "#ff9ad8", dy: [0, 24, 48, 24, 0, 0, 24, 48, 24, 0],
+    path: (u, dir, angle) => ({
+      x: W / 2 + dir * (144 * Math.sin(angle) - 188), y: 377 - 53 * Math.cos(angle),
+    }) },
+  { name: "CRESCENT", color: "#94b4ff", dy: [54, 32, 16, 6, 0, 0, 6, 16, 32, 54],
+    path: (u, dir, angle) => ({
+      x: W / 2 - dir * 174 * Math.cos(angle), y: 316 + 108 * Math.sin(angle),
+    }) },
+  { name: "ZIGZAG", color: "#ffac62", dy: [0, 32, 8, 40, 16, 48, 24, 56, 32, 0],
+    path: (u, dir, angle) => ({
+      x: W / 2 + dir * (u - 0.5) * 366, y: 373 - 48 * Math.cos(5 * angle),
+    }) },
 ];
+const WAVE_CYCLE = FORMATIONS.length + 1;
+function patternFor(n) { return FORMATIONS[(n - 1) % WAVE_CYCLE] ?? null; }
+
 const ACE_THRESHOLDS = [TOTAL, 36, 22]; // 残りの敵数がこの数以下になったら次の小隊が発進
 const ACE_BONUS = 100, ACE_SWEEP = 700;
 const GROUND_Y = H - 26;
@@ -887,7 +903,7 @@ const BEAM_OFFSETS = [-24, 24, -42, 42]; // 連結砲の位置。カプセル 1 
 const BEAM_LOSS = 2;                       // ミス 1 回で失う連結砲の数
 const SPARE_BONUS = 500;                   // 効果のないカプセル(シールド中の S、4 門そろった後の B)を拾ったときの得点
 // 自機の弾の速さ(px/秒)。終盤の素早い敵にも当てやすいよう速めにしている。
-// 通常弾の長さ 14px は、dt の上限 0.05 秒で 1 フレームに進む 30px が敵の高さ 16px + 弾の長さを超えず、すり抜けないようにするため。
+// 1フレームで互いを通り過ぎる場合も、contactTime で移動区間を判定する。
 const SHOT_SPEED = 600, SHOT_H = 14;
 const LASER_MAX = 100, BOMB_MAX = 3, BOMB_RADIUS = 240;
 // 合体レーザー照射中の自機の最高速度(px/秒)。反動で鈍り、横に振って編隊全体をなぎ払えないようにする。
@@ -917,25 +933,34 @@ let paused = false;
 
 let score = 0, scoreShown = 0, wave = 1, lives = 3, nextLife = FIRST_LIFE;
 let newRecord = false, maxMult = 1, waveNoDamage = true, perfectBonus = 0;
-let hi = 0;
-try { hi = +(localStorage.getItem(HI_KEY) || 0) || 0; } catch (e) {}
+let hi = readHi();
 
 const player = { x: W / 2, alive: true, cool: 0, inv: 0 };
-let mouseX = W / 2, inputMode = "mouse", shooting = false;
-const keys = { left: false, right: false, fire: false };
+const input = {
+  mode: "mouse", mouseX: W / 2, pointerId: null, held: new Set(),
+  get shooting() { return this.pointerId !== null; },
+  get fire() { return this.shooting || this.held.has(" ") || this.held.has("enter"); },
+  get direction() {
+    const left = this.held.has("arrowleft") || this.held.has("a");
+    const right = this.held.has("arrowright") || this.held.has("d");
+    return Number(right) - Number(left);
+  },
+};
 
 let aliens = [], aliveN = 0;
-const form = { ox: 60, oy: 96, dir: 1, anim: 0, animT: 0 };
-let pattern = FORMATIONS[0], squad = null, aceSent = 0, aceHits = 0, aceWait = 0, totalAces = 0;
-let rushT = 0, rushStarted = false, arcFlash = null;
-let fireT = 1.5, bannerT = 0, freezeT = 0;
+let form = createFormation(wave);
+let totalAces = 0, arcFlash = null;
+let bannerT = 0, freezeT = 0;
 let pBullets = [], eBullets = [];
 let saucer = null, saucerT = 15;
 let barriers = [], particles = [], popups = [], rings = [], powerups = [];
 const combo = { n: 0, t: 0, mult: 1 };
-const active = { wide: 0, rapid: 0, shield: 0, beam: 0 };
-const special = { charge: 0, laserT: 0, laserW: 0, laserDps: 0, bombs: 2, bombT: 0 };
-let boss = null, flightT = 6, flightCount = 0, volleyT = 4;
+function newEquipment() { return { wide: 0, rapid: 0, shield: 0, beam: 0 }; }
+function newSpecial() {
+  return { charge: 0, laserT: 0, laserW: 0, laserDps: 0, bombs: 2, bombT: 0 };
+}
+let active = newEquipment(), special = newSpecial();
+let boss = null;
 let shake = 0;
 
 const starLayers = [0, 1, 2].map(l => Array.from({ length: [36, 26, 14][l] }, () => ({
@@ -963,6 +988,37 @@ function setPaused(v) {
     musicStart();
     ensureLoop();
   }
+}
+
+// 2つの矩形が重なる最初の時刻を、フレーム開始を0、終了を1として返す。
+// b を静止させた相対座標で、横方向と縦方向の重なる時間帯の共通部分を取る。
+function contactTime(a, b, startB = b.previous ?? b) {
+  const startA = a.previous ?? a;
+  const x = startA.x - startB.x, y = startA.y - startB.y;
+  const dx = a.x - b.x - x, dy = a.y - b.y - y;
+  let enter = 0, exit = 1;
+  if (dx === 0) {
+    if (x <= -a.w || x >= b.w) return Infinity;
+  } else {
+    const t0 = (-a.w - x) / dx, t1 = (b.w - x) / dx;
+    enter = Math.max(enter, Math.min(t0, t1));
+    exit = Math.min(exit, Math.max(t0, t1));
+    if (enter >= exit) return Infinity;
+  }
+  if (dy === 0) {
+    if (y <= -a.h || y >= b.h) return Infinity;
+  } else {
+    const t0 = (-a.h - y) / dy, t1 = (b.h - y) / dy;
+    enter = Math.max(enter, Math.min(t0, t1));
+    exit = Math.min(exit, Math.max(t0, t1));
+  }
+  return enter < exit ? enter : Infinity;
+}
+
+function rememberPosition(obj) {
+  const previous = obj.previous ??= {};
+  previous.x = obj.x;
+  previous.y = obj.y;
 }
 
 function playerRect() { return { x: player.x - 13, y: PLAYER_Y, w: 26, h: 16 }; }
@@ -999,7 +1055,7 @@ function alienRectInto(a, out) {
 }
 function alienRect(a) { return alienRectInto(a, { x: 0, y: 0, w: 0, h: 0 }); }
 
-// バリアは弾が当たった時しか形が変わらないので、1 つずつ画像にしておき、削れた時(dirty)だけ描き直す。
+// バリアは 1 つずつ画像にしておき、敵弾や敵機で削れた時(dirty)だけ描き直す。
 // 毎フレーム 400 回ほどの fillRect が drawImage 4 回で済む。画像はウェーブをまたいで使い回す。
 const barrierImgs = [];
 
@@ -1025,30 +1081,35 @@ function makeBarriers() {
   }
 }
 
+// 編隊とその攻撃の状態をウェーブ単位で作り直す。ボス撃破後も面の種類は変わらない。
+function createFormation(n) {
+  return {
+    pattern: patternFor(n),
+    ox: 60, oy: 96 + Math.min(n - 1, 5) * 10, dir: 1, anim: 0, animT: 0,
+    squad: null, aceSent: 0, aceHits: 0, aceWait: 0.2, rushT: 0.18, rushStarted: false,
+    fireT: 1.5, volleyT: 4, flightT: 3.8, flightCount: Math.max(0, (n - 1) % WAVE_CYCLE - 1),
+  };
+}
+
 function makeWave() {
+  form = createFormation(wave);
   aliens = [];
   boss = null;
-  squad = arcFlash = null;
-  aceSent = aceHits = 0; aceWait = 0.2; rushT = 0.18; rushStarted = false;
-  if (wave % 5 === 0) makeBoss();
+  arcFlash = null;
+  if (!form.pattern) makeBoss();
   else {
-    pattern = FORMATIONS[wave % 5 - 1];
     for (let r = 0; r < ROWS; r++)
       for (let c = 0; c < COLS; c++)
-        aliens.push({ r, c, dy: pattern.dy[c], type: ROW_TYPE[r], alive: true });
+        aliens.push({ r, c, dy: form.pattern.dy[c], type: ROW_TYPE[r], alive: true });
   }
   aliveN = aliens.length;
-  form.ox = 60;
-  form.oy = 96 + Math.min(wave - 1, 5) * 10;
-  form.dir = 1; form.anim = 0; form.animT = 0;
   pBullets = []; eBullets = []; particles = []; popups = []; rings = []; powerups = [];
   saucer = null; saucerSoundStop(); saucerT = rand(10, 20);
-  fireT = 1.5; bannerT = 1.3; freezeT = 0;
+  bannerT = 1.3; freezeT = 0;
   waveNoDamage = true; perfectBonus = 0;
   resetCombo(); // コンボはウェーブごとに数え直す(次のウェーブの最初の撃破で前のウェーブから続けない)
   player.alive = true; player.inv = 1.5; player.cool = 0;
   special.laserT = 0; special.bombT = 0;
-  flightT = 3.8; flightCount = Math.max(0, wave % 5 - 2); volleyT = 4;
   makeBarriers();
 }
 
@@ -1057,15 +1118,42 @@ function startGame() {
   totalAces = 0;
   player.x = W / 2;
   newRecord = false; maxMult = 1;
-  active.wide = 0; active.rapid = 0; active.shield = 0; active.beam = 0;
-  special.charge = 0; special.bombs = 2;
+  active = newEquipment(); special = newSpecial();
+  shake = 0;
   paused = false; releaseControls();
-  resetCombo();
   makeWave();
   setState("play");
 }
 
-function saveHi() { try { localStorage.setItem(HI_KEY, String(hi)); } catch (e) {} }
+function readHi() {
+  try {
+    const value = Number(localStorage.getItem(HI_KEY));
+    return Number.isSafeInteger(value) && value > 0 ? value : 0;
+  } catch { return 0; }
+}
+
+function syncHi() {
+  const saved = readHi();
+  if (saved > hi) {
+    hi = saved;
+    newRecord = false;
+    redrawIfPaused();
+  }
+  return saved;
+}
+
+function saveHi() {
+  // 別タブが先に記録を更新していても、古い値で上書きしない。
+  if (syncHi() >= hi) return;
+  try { localStorage.setItem(HI_KEY, String(hi)); } catch {}
+}
+
+window.addEventListener("storage", e => {
+  if (e.key !== HI_KEY || e.newValue === null) return;
+  // ほぼ同時に終了した2タブがともに古い値を読んだ場合も、終了済みの記録を残す。
+  if (state === "gameover") saveHi();
+  else syncHi();
+});
 
 function addScore(n) {
   score += n;
@@ -1145,7 +1233,11 @@ function gainCharge(n) {
   }
 }
 
-function canUseSpecial() { return state === "play" && !paused && player.alive && bannerT <= 0; }
+function enemiesRemain() { return aliveN > 0 || boss !== null; }
+
+function canUseSpecial() {
+  return state === "play" && !paused && player.alive && bannerT <= 0 && enemiesRemain();
+}
 
 function activateLaser() {
   if (!canUseSpecial() || special.charge < LASER_MAX || special.laserT > 0) return false;
@@ -1165,11 +1257,7 @@ function activateBomb() {
   eBullets = [];
   spawnRing(player.x, PLAYER_Y, "#ffe066", BOMB_RADIUS / 0.65, 0.65);
   shake = 0.35; boom(0.55, 0.3, 800);
-  for (const a of aliens) {
-    if (!a.alive) continue;
-    const r = alienRect(a);
-    if (Math.hypot(r.x + r.w / 2 - player.x, r.y + r.h / 2 - PLAYER_Y) <= BOMB_RADIUS) killAlien(a, r);
-  }
+  defeatInArea(r => Math.hypot(r.x + r.w / 2 - player.x, r.y + r.h / 2 - PLAYER_Y) <= BOMB_RADIUS);
   if (boss) {
     boss.warning = boss.stingT = 0;
     boss.attackT = 1.4;
@@ -1183,12 +1271,8 @@ function updateLaser(dt) {
   if (special.laserT <= 0) return;
   const duration = Math.min(dt, special.laserT);
   const beam = { x: player.x - special.laserW / 2, y: 58, w: special.laserW, h: PLAYER_Y - 58 };
-  for (const a of aliens) {
-    if (!a.alive) continue;
-    const r = alienRectInto(a, SCRATCH);
-    if (hit(beam, r)) killAlien(a, r);
-  }
-  eBullets = eBullets.filter(b => !hit(beam, b));
+  defeatInArea(r => hit(beam, r));
+  eBullets = eBullets.filter(b => contactTime(beam, b) === Infinity);
   if (saucer && hit(beam, saucer)) killSaucer();
   if (boss) {
     reflectStar(boss, beam);
@@ -1200,7 +1284,7 @@ function updateLaser(dt) {
 /* ================= 星喰いクラゲ・ルミナ ================= */
 
 function makeBoss() {
-  const level = wave / 5;
+  const level = wave / WAVE_CYCLE;
   const maxHp = LUMINA_HP + 12 * (Math.min(level, BOSS_HP_LEVEL_MAX) - 1);
   boss = {
     level, hp: maxHp, maxHp, x: W / 2, y: 172, t: 0, motion: 0, stun: 0, enraged: false,
@@ -1216,7 +1300,7 @@ function bossRect() {
 function hitBoss(rect, damage) {
   if (!boss) return false;
   if (reflectStar(boss, rect)) return true;
-  if (!hit(rect, bossRect())) return false;
+  if (contactTime(rect, bossRect(), boss.previousRect) === Infinity) return false;
   damageBoss(damage);
   return true;
 }
@@ -1255,7 +1339,8 @@ function damageBoss(amount, source = "shot") {
 
 function reflectStar(b, rect) {
   const s = b.star;
-  if (!s || s.back || !hit(rect, { x: s.x - 18, y: s.y - 18, w: 36, h: 36 })) return false;
+  if (!s || s.back) return false;
+  if (contactTime(rect, { x: s.x - 18, y: s.y - 18, w: 36, h: 36 }, s.previousRect) === Infinity) return false;
   s.back = true;
   s.fromX = s.x; s.fromY = s.y; s.age = 0;
   spawnRing(s.x, s.y, GOLD, 160, 0.35);
@@ -1279,6 +1364,7 @@ function launchStar(b) {
 
 function moveStar(b, dt) {
   const s = b.star;
+  s.previousRect = { x: s.x - 18, y: s.y - 18 };
   s.age += dt;
   if (s.back) {
     const u = Math.min(1, s.age / 0.46);
@@ -1337,6 +1423,7 @@ function fireFan(b) {
 function updateBoss(dt) {
   if (!boss) return;
   const b = boss;
+  b.previousRect = bossRect();
   b.t += dt;
   b.flash = Math.max(0, b.flash - dt);
   b.pulse = Math.max(0, b.pulse - dt);
@@ -1380,13 +1467,8 @@ function updateBoss(dt) {
 
 // 編隊の手前から4機が離脱。残り機数も得点も元の敵と共有し、逃した機体は元の位置へ戻す。
 function launchSquad() {
-  const dir = (wave + aceSent) % 2 ? 1 : -1;
-  const front = [];
-  for (const a of aliens) {
-    if (!a.alive || a.flight) continue;
-    if (!front[a.c] || front[a.c].r < a.r) front[a.c] = a;
-  }
-  const members = front.filter(Boolean).sort((a, b) => dir * (a.c - b.c)).slice(0, 4);
+  const dir = (wave + form.aceSent) % 2 ? 1 : -1;
+  const members = frontRow().sort((a, b) => dir * (a.c - b.c)).slice(0, 4);
   // レーザーで列ごと消した後も、4機いれば残りの列から補う。
   if (members.length < 4) {
     for (let i = aliens.length - 1; i >= 0 && members.length < 4; i--) {
@@ -1395,8 +1477,8 @@ function launchSquad() {
     }
   }
   if (members.length < 4) return;
-  squad = { dir, members, age: 0 };
-  aceSent++;
+  form.squad = { dir, members, age: 0 };
+  form.aceSent++;
   members.forEach((a, i) => {
     const r = alienRect(a);
     a.flight = { mode: "squad", leader: i === 0, x: r.x, y: r.y };
@@ -1406,65 +1488,60 @@ function launchSquad() {
 
 function updateSquad(dt) {
   if (boss || bannerT > 0) return;
-  if (!squad) {
-    aceWait -= dt;
-    if (aceWait > 0 || aceSent >= ACE_THRESHOLDS.length || aliveN > ACE_THRESHOLDS[aceSent] || aliveN < 4) return;
+  if (!form.squad) {
+    form.aceWait -= dt;
+    if (form.aceWait > 0 || form.aceSent >= ACE_THRESHOLDS.length || aliveN > ACE_THRESHOLDS[form.aceSent] || aliveN < 4) return;
     launchSquad();
-    if (!squad) return;
+    if (!form.squad) return;
   }
-  const { members, dir } = squad;
-  squad.age += dt;
+  const { members, dir } = form.squad;
+  form.squad.age += dt;
   // 同じ軌道を少しずつ遅れて飛び、最後の0.65秒で移動中の編隊に合流する。
   const duration = Math.max(2.05, 2.65 - (wave - 1) * 0.05);
   const end = duration + 1.38;
-  if (squad.age >= end) {
+  if (form.squad.age >= end) {
     for (const a of members) a.flight = null;
-    squad = null; aceWait = 0.55;
+    form.squad = null; form.aceWait = 0.55;
     return;
   }
   members.forEach((a, i) => {
     if (!a.alive) return;
     const r = homeRectInto(a, SCRATCH), f = a.flight;
-    const t = squad.age - i * 0.21;
+    const t = form.squad.age - i * 0.21;
     const u = clamp((t - 0.38) / duration, 0, 1);
-    const blend = clamp(Math.min(t / 0.48, (end - squad.age) / 0.65), 0, 1);
+    const blend = clamp(Math.min(t / 0.48, (end - form.squad.age) / 0.65), 0, 1);
     const k = blend * blend * (3 - 2 * blend);
-    const angle = Math.PI * u;
-    let x = W / 2 + dir * (u - 0.5) * 366;
-    let y = 328 + 64 * Math.sin(angle) + 24 * Math.sin(4 * angle);
-    if (wave % 5 === 2) {
-      // ツインウイングは片側で折り返す。中央で撃ち続けても届かない。
-      x = W / 2 + dir * (144 * Math.sin(angle) - 188);
-      y = 377 - 53 * Math.cos(angle);
-    } else if (wave % 5 === 3) {
-      x = W / 2 - dir * 174 * Math.cos(angle);
-      y = 316 + 108 * Math.sin(angle);
-    } else if (wave % 5 === 4) {
-      y = 373 - 48 * Math.cos(5 * angle);
-    }
+    const { x, y } = form.pattern.path(u, dir, Math.PI * u);
     f.x = (r.x + r.w / 2) * (1 - k) + x * k - (f.leader ? ACE_IMG.width : r.w) / 2;
     f.y = r.y + (y - r.y) * k;
   });
 }
 
-function breakSquad(x, y) {
-  const members = squad.members;
-  squad = null; aceWait = 0.7;
-  aceHits++; totalAces++;
-  const bonus = ACE_BONUS + (aceHits === ACE_THRESHOLDS.length ? ACE_SWEEP : 0);
+function aceBonus(hits) {
+  return hits * ACE_BONUS + (hits === ACE_THRESHOLDS.length ? ACE_SWEEP : 0);
+}
+
+function breakSquad(chain) {
+  form.squad = null;
+  form.aceWait = 0.7;
+  form.aceHits++;
+  totalAces++;
+  const bonus = aceBonus(form.aceHits) - aceBonus(form.aceHits - 1);
   addScore(bonus);
-  const points = [{ x, y }];
-  for (const a of members) {
-    if (!a.alive) continue;
+  const points = chain.map(a => {
     const r = alienRect(a);
-    points.push({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
-    killAlien(a, r);
-  }
+    return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+  });
+  showAceBonus(points, bonus);
+}
+
+function showAceBonus(points, bonus) {
+  const { x, y } = points[0];
   arcFlash = { points, life: 0.32 };
-  const label = aceHits === ACE_THRESHOLDS.length ? "ALL ACES!" : "ACE!";
+  const label = form.aceHits === ACE_THRESHOLDS.length ? "ALL ACES!" : "ACE!";
   popup(clamp(x, 98, W - 98), y + 42, `${label} +${bonus}`, GOLD, 16);
   spawnRing(x, y, GOLD, 240, 0.44);
-  shake = Math.max(shake, 0.18); freezeT = 0.055;
+  shake = Math.max(shake, 0.18);
   [660, 990, 1320].forEach((hz, i) => beep({ f0: hz, dur: 0.09, delay: 0.06 * i, type: "triangle", vol: 0.16 }));
 }
 
@@ -1489,24 +1566,24 @@ const RUSH_DURATION = 1.72;
 
 function updateFlights(dt) {
   if (boss || bannerT > 0 || !aliveN) return;
-  flightT -= dt;
-  if (aliveN <= 3 && !squad) {
+  form.flightT -= dt;
+  if (aliveN <= 3 && !form.squad) {
     // 最後は1機ずつ進路を予告。自機を追尾せず、横移動でも迎撃でも対処できる。
-    rushT -= dt;
-    if (rushT <= 0) {
+    form.rushT -= dt;
+    if (form.rushT <= 0) {
       const a = aliens.find(a => a.alive && !a.flight && alienRectInto(a, SCRATCH).y < PLAYER_Y - 165);
       if (a) {
-        if (!rushStarted) popup(W / 2, 98, T("rushHint"), "#ff987a", 16);
-        rushStarted = true;
-        launchFlight(a, "rush"); rushT = 0.95;
+        if (!form.rushStarted) popup(W / 2, 98, T("rushHint"), "#ff987a", 16);
+        form.rushStarted = true;
+        launchFlight(a, "rush"); form.rushT = 0.95;
       }
     }
-  } else if (wave >= 2 && flightT <= 0) {
+  } else if (wave >= 2 && form.flightT <= 0) {
     const candidates = aliens.filter(a => a.alive && !a.flight);
     if (candidates.length && aliens.filter(a => a.alive && a.flight && a.flight.mode !== "squad").length < Math.min(3, 1 + Math.floor(wave / 3))) {
-      launchFlight(candidates[Math.floor(Math.random() * candidates.length)], ["dive", "zigzag", "flank"][flightCount++ % 3]);
+      launchFlight(candidates[Math.floor(Math.random() * candidates.length)], ["dive", "zigzag", "flank"][form.flightCount++ % 3]);
     }
-    flightT = Math.max(2.5, 6 - wave * 0.25);
+    form.flightT = Math.max(2.5, 6 - wave * 0.25);
   }
   for (const a of aliens) {
     if (!a.alive || !a.flight || a.flight.mode === "squad") continue;
@@ -1517,6 +1594,7 @@ function updateFlights(dt) {
     if (f.mode === "flank" && f.phase === "exit") {
       f.x += f.side * speed * dt;
       if (f.x < -30 || f.x > W + 30) {
+        a.previous = undefined; // 画面外からの再登場は移動区間に含めない。
         f.phase = "attack"; f.y = PLAYER_Y - 160;
         f.x = f.side < 0 ? -28 : W + 4;
       }
@@ -1537,7 +1615,10 @@ function updateFlights(dt) {
         enemyShot(f.x + t.w / 2 - 1.5, f.y + t.h, true);
       }
       if (player.alive && player.inv <= 0 && hit(alienRect(a), playerRect())) damagePlayer();
-      if (f.y > GROUND_Y + 24 || f.x < -60 || f.x > W + 60) a.flight = null;
+      if (f.y > GROUND_Y + 24 || f.x < -60 || f.x > W + 60) {
+        a.flight = null;
+        a.previous = undefined; // 帰還先までの空間は横切っていない。
+      }
     }
     if (state !== "play") return;
   }
@@ -1576,7 +1657,8 @@ function canvasX(e) {
 }
 
 function releaseControls() {
-  shooting = false; keys.left = false; keys.right = false; keys.fire = false;
+  input.pointerId = null;
+  input.held.clear();
 }
 
 function handlePress() {
@@ -1585,26 +1667,41 @@ function handlePress() {
   else if (state === "gameover" && stateT > 0.6) startGame();
 }
 
+function aimPointer(e) {
+  input.mouseX = clamp(canvasX(e), 0, W);
+  input.mode = "mouse";
+}
+
+function pressFire(e) {
+  cvs.focus({ preventScroll: true });
+  handlePress();
+  // ミスからの復帰中やウェーブクリア中に押し始めても、そのまま連射を続ける。
+  if (state === "play" || state === "dying" || state === "clear") input.pointerId = e.pointerId;
+}
+
+function releasePointer(e) {
+  if (input.pointerId === e.pointerId) input.pointerId = null;
+}
+
 window.addEventListener("pointermove", e => {
-  if (e.target !== cvs) return;
-  mouseX = clamp(canvasX(e), 0, W);
-  inputMode = "mouse";
-  // 左を押しながら右も押すと、2つ目のボタンは pointermove で通知される。
-  if (e.button === 2 && (e.buttons & 3) === 3) activateLaser();
+  // 複数ボタンの途中の押下・解放は pointermove。画面外でも左の解放を拾う。
+  if (!(e.buttons & 1)) releasePointer(e);
+  if (e.target !== cvs || (input.shooting && input.pointerId !== e.pointerId)) return;
+  aimPointer(e);
+  if (e.button === 2 && (e.buttons & 2)) activateLaser();
+  if (e.button === 0 && (e.buttons & 1) && !input.shooting) pressFire(e);
 });
 cvs.addEventListener("pointerdown", e => {
   e.preventDefault();
-  ac(); if (!paused) musicStart();
+  ac();
+  if (!paused) musicStart();
   if (e.button === 2) { activateLaser(); return; }
-  if (e.button !== 0) return;
-  mouseX = clamp(canvasX(e), 0, W);
-  inputMode = "mouse";
-  handlePress();
-  // ミスからの復帰中やウェーブクリア表示中に押し始めても、そのまま連射が続くようにする(キーボードと同じ)。
-  if ((state === "play" || state === "dying" || state === "clear") && !paused) shooting = true;
+  if (e.button !== 0 || input.shooting) return;
+  aimPointer(e);
+  pressFire(e);
 });
-window.addEventListener("pointerup", () => { shooting = false; });
-window.addEventListener("pointercancel", releaseControls);
+window.addEventListener("pointerup", releasePointer);
+window.addEventListener("pointercancel", releasePointer);
 cvs.addEventListener("contextmenu", e => e.preventDefault());
 laserButton.addEventListener("click", () => { ac(); activateLaser(); });
 bombButton.addEventListener("click", () => { ac(); activateBomb(); });
@@ -1646,8 +1743,10 @@ function toggleMute() {
 
 window.addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
-  if ([" ", "enter", "arrowleft", "arrowright", "arrowup", "arrowdown"].includes(k)) e.preventDefault();
-  if (e.repeat) return;
+  const fire = k === " " || k === "enter";
+  if (fire && (e.target.tagName === "BUTTON" || e.target.tagName === "A")) return;
+  if (fire || k.startsWith("arrow")) e.preventDefault();
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   if (k === "p" || k === "escape") {
     if (state === "play" || state === "dying") setPaused(!paused);
   } else if (k === "m") {
@@ -1656,27 +1755,27 @@ window.addEventListener("keydown", e => {
     activateLaser();
   } else if (k === "x") {
     activateBomb();
-  } else if (k === " " || k === "enter") {
-    if (state === "title" || state === "gameover") inputMode = "keys";
-    ac(); musicStart(); handlePress(); keys.fire = true;
-  } else if (k === "arrowleft" || k === "a") {
-    keys.left = true; inputMode = "keys";
-  } else if (k === "arrowright" || k === "d") {
-    keys.right = true; inputMode = "keys";
+  } else if (fire) {
+    if (state === "title" || state === "gameover") input.mode = "keys";
+    ac(); musicStart(); handlePress();
+    input.held.add(k);
+  } else if (["arrowleft", "a", "arrowright", "d"].includes(k)) {
+    input.held.add(k);
+    input.mode = "keys";
   }
 });
-window.addEventListener("keyup", e => {
-  const k = e.key.toLowerCase();
-  if (k === " " || k === "enter") keys.fire = false;
-  else if (k === "arrowleft" || k === "a") keys.left = false;
-  else if (k === "arrowright" || k === "d") keys.right = false;
-});
+window.addEventListener("keyup", e => input.held.delete(e.key.toLowerCase()));
 
-window.addEventListener("blur", () => { if (state === "play") setPaused(true); });
+function loseFocus() {
+  if (state === "play") setPaused(true);
+  else releaseControls(); // 演出中でも、別のタブで離したキーは残さない。
+}
+
+window.addEventListener("blur", loseFocus);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
-    if (state === "play") setPaused(true);
-    else musicStop();
+    loseFocus();
+    musicStop();
   } else if (!paused && actx) {
     musicStart();
   }
@@ -1684,44 +1783,66 @@ document.addEventListener("visibilitychange", () => {
 
 /* ================= バリア処理 ================= */
 
+// 左上は含み、右端と下端は含まない。小数座標でも境界の隣のセルを削らない。
+function barrierCells(b, rect) {
+  if (!hit(rect, b)) return null;
+  return {
+    c0: Math.max(0, Math.floor((rect.x - b.x) / b.cell)),
+    c1: Math.min(b.cols, Math.ceil((rect.x + rect.w - b.x) / b.cell)),
+    r0: Math.max(0, Math.floor((rect.y - b.y) / b.cell)),
+    r1: Math.min(b.rows, Math.ceil((rect.y + rect.h - b.y) / b.cell)),
+  };
+}
+
+function blastBarrier(b, r, c, blast) {
+  for (let dr = -blast; dr <= blast; dr++) {
+    for (let dc = -blast; dc <= blast; dc++) {
+      const rr = r + dr, cc = c + dc;
+      if (rr < 0 || cc < 0 || rr >= b.rows || cc >= b.cols) continue;
+      if (Math.abs(dr) + Math.abs(dc) <= 1 || Math.random() < 0.55) b.g[rr][cc] = 0;
+    }
+  }
+  b.dirty = true;
+  spawnBurst(b.x + (c + 0.5) * b.cell, b.y + (r + 0.5) * b.cell, "#3ef08c", 6, 70);
+}
+
 function barrierHit(rect, blast) {
+  const start = rect.previous ?? rect;
+  const bounds = {
+    x: Math.min(rect.x, start.x), y: Math.min(rect.y, start.y),
+    w: rect.w + Math.abs(rect.x - start.x), h: rect.h + Math.abs(rect.y - start.y),
+  };
   for (const b of barriers) {
-    if (!hit(rect, b)) continue;
-    const c0 = Math.max(0, Math.floor((rect.x - b.x) / b.cell));
-    const c1 = Math.min(b.cols - 1, Math.floor((rect.x + rect.w - 0.01 - b.x) / b.cell));
-    const r0 = Math.max(0, Math.floor((rect.y - b.y) / b.cell));
-    const r1 = Math.min(b.rows - 1, Math.floor((rect.y + rect.h - 0.01 - b.y) / b.cell));
-    for (let r = r0; r <= r1; r++) {
-      for (let c = c0; c <= c1; c++) {
+    const cells = barrierCells(b, bounds);
+    if (!cells) continue;
+    const cell = { w: b.cell, h: b.cell };
+    let first = Infinity, row, col;
+    for (let r = cells.r0; r < cells.r1; r++) {
+      for (let c = cells.c0; c < cells.c1; c++) {
         if (!b.g[r][c]) continue;
-        for (let dr = -blast; dr <= blast; dr++) {
-          for (let dc = -blast; dc <= blast; dc++) {
-            const rr = r + dr, cc = c + dc;
-            if (rr < 0 || cc < 0 || rr >= b.rows || cc >= b.cols) continue;
-            if (Math.abs(dr) + Math.abs(dc) <= 1 || Math.random() < 0.55) b.g[rr][cc] = 0;
-          }
-        }
-        b.dirty = true;
-        spawnBurst(b.x + c * b.cell + 2, b.y + r * b.cell + 2, "#3ef08c", 6, 70);
-        return true;
+        cell.x = b.x + c * b.cell;
+        cell.y = b.y + r * b.cell;
+        const time = contactTime(rect, cell);
+        if (time < first) { first = time; row = r; col = c; }
       }
+    }
+    if (first < Infinity) {
+      blastBarrier(b, row, col, blast);
+      return true;
     }
   }
   return false;
 }
 
 function erodeBarriers() {
-  for (const al of aliens) {
-    if (!al.alive) continue;
-    const r = alienRectInto(al, SCRATCH);
+  for (const a of aliens) {
+    if (!a.alive) continue;
+    const rect = alienRectInto(a, SCRATCH);
     for (const b of barriers) {
-      if (!hit(r, b)) continue;
-      const c0 = Math.max(0, Math.floor((r.x - b.x) / b.cell));
-      const c1 = Math.min(b.cols - 1, Math.floor((r.x + r.w - 0.01 - b.x) / b.cell));
-      const r0 = Math.max(0, Math.floor((r.y - b.y) / b.cell));
-      const r1 = Math.min(b.rows - 1, Math.floor((r.y + r.h - 0.01 - b.y) / b.cell));
-      for (let rr = r0; rr <= r1; rr++)
-        for (let cc = c0; cc <= c1; cc++) if (b.g[rr][cc]) { b.g[rr][cc] = 0; b.dirty = true; }
+      const cells = barrierCells(b, rect);
+      if (!cells) continue;
+      for (let r = cells.r0; r < cells.r1; r++)
+        for (let c = cells.c0; c < cells.c1; c++) if (b.g[r][c]) { b.g[r][c] = 0; b.dirty = true; }
     }
   }
 }
@@ -1749,14 +1870,18 @@ function enemyShot(x, y, aimed, vx = 0) {
   eBullets.push({ x, y, w: 3, h: 9, vx, vy, aimed });
 }
 
-// 各列のいちばん下にいる(編隊にいる)敵から 1 体を選び、その矩形を返す。
-function pickShooter() {
-  const bottoms = [];
-  for (let c = 0; c < COLS; c++) {
-    let low = null;
-    for (const a of aliens) if (a.alive && !a.flight && a.c === c && (!low || a.r > low.r)) low = a;
-    if (low) bottoms.push(low);
+// 小隊の出撃と編隊射撃は、各列のいちばん下にいる機体を優先する。
+function frontRow() {
+  const front = [];
+  for (const a of aliens) {
+    if (!a.alive || a.flight) continue;
+    if (!front[a.c] || front[a.c].r < a.r) front[a.c] = a;
   }
+  return front.filter(Boolean);
+}
+
+function pickShooter() {
+  const bottoms = frontRow();
   return bottoms.length ? alienRect(bottoms[(Math.random() * bottoms.length) | 0]) : null;
 }
 
@@ -1782,20 +1907,58 @@ function formBounds() {
   return { min, max };
 }
 
-function killAlien(a, r) {
-  if (!a.alive) return;
-  a.alive = false; aliveN--;
+function formationOrder(a, b) { return a.r - b.r || a.c - b.c; }
+
+function defeatInArea(contains) {
+  const targets = aliens.filter(a => a.alive && contains(alienRectInto(a, SCRATCH)));
+  if (targets.length) defeatAliens(targets.sort(formationOrder));
+}
+
+function killAlien(a) {
+  if (a.alive) defeatAliens([a]);
+}
+
+// 同時撃破は編隊の行・列順。隊長機の直後に、未処理の僚機を小隊順で加える。
+function defeatAliens(targets) {
+  const victims = new Set();
+  const chain = [];
+  for (const a of targets) {
+    if (victims.has(a)) continue;
+    victims.add(a);
+    if (!a.flight?.leader) continue;
+    chain.push(a);
+    for (const wing of form.squad.members) {
+      if (!wing.alive || victims.has(wing)) continue;
+      victims.add(wing);
+      chain.push(wing);
+    }
+  }
+
+  const effects = Array.from(victims, scoreKill);
+  if (chain.length) breakSquad(chain);
+  for (const effect of effects) showKill(effect);
+  // 同じフレームで通常敵も倒したときに隊長機の演出を短くしない。
+  freezeT = Math.max(freezeT, chain.length ? 0.055 : 0.025);
+}
+
+function scoreKill(a) {
+  a.alive = false;
+  aliveN--;
   gainCharge(6);
   bumpCombo();
   const gain = TYPES[a.type].pts * combo.mult;
   addScore(gain);
-  if (combo.mult > 1 && !a.flight?.leader) popup(r.x + r.w / 2, r.y, `${gain}`, MULT_COLORS[combo.mult - 1], 10);
-  spawnBurst(r.x + r.w / 2, r.y + r.h / 2, TYPES[a.type].color, 16, 130);
-  spawnRing(r.x + r.w / 2, r.y + r.h / 2, TYPES[a.type].color, 160, 0.3);
+  const r = alienRect(a);
   maybeDrop(r.x + r.w / 2, r.y + r.h / 2);
-  freezeT = 0.025;
+  return { a, r, gain, mult: combo.mult };
+}
+
+function showKill({ a, r, gain, mult }) {
+  const x = r.x + r.w / 2, y = r.y + r.h / 2;
+  if (mult > 1 && !a.flight?.leader) popup(x, r.y, `${gain}`, MULT_COLORS[mult - 1], 10);
+  spawnBurst(x, y, TYPES[a.type].color, 16, 130);
+  spawnRing(x, y, TYPES[a.type].color, 160, 0.3);
   sfx.alien();
-  if (a.flight?.leader) breakSquad(r.x + r.w / 2, r.y + r.h / 2);
 }
 
 function killSaucer() {
@@ -1880,23 +2043,22 @@ function updateCommon(dt) {
   }
 }
 
-function updatePlay(dt) {
-  if (freezeT > 0) { freezeT -= dt; return; } // キル時の一瞬のヒットストップ
-  bannerT = Math.max(0, bannerT - dt);
-
-  // --- 自機 ---
+function updatePlayer(dt) {
   // 合体レーザーの照射中は反動でマウス・キーボードとも LASER_MOVE まで遅くなる。
   const lasing = special.laserT > 0, speed = 340;
-  if (inputMode === "mouse") {
-    const target = clampPlayerX(mouseX), step = (lasing ? LASER_MOVE : speed * 2) * dt;
+  if (input.mode === "mouse") {
+    const target = clampPlayerX(input.mouseX), step = (lasing ? LASER_MOVE : speed * 2) * dt;
     player.x = clampPlayerX(player.x + clamp(target - player.x, -step, step));
-  } else player.x = clampPlayerX(player.x + (lasing ? LASER_MOVE : speed) * dt * ((keys.right ? 1 : 0) - (keys.left ? 1 : 0)));
+  } else player.x = clampPlayerX(player.x + (lasing ? LASER_MOVE : speed) * dt * input.direction);
   player.cool -= dt;
   player.inv = Math.max(0, player.inv - dt);
   active.wide = Math.max(0, active.wide - dt);
   active.rapid = Math.max(0, active.rapid - dt);
   special.bombT = Math.max(0, special.bombT - dt);
+}
 
+function firePlayerShots() {
+  if (!input.fire || player.cool > 0) return;
   const cd = active.rapid > 0 ? 0.12 : 0.27;
   // ボスは遠く弾の到達に時間がかかるので、ボス戦では画面内の通常弾の上限を緩める。
   const maxB = (active.rapid > 0 || active.wide > 0) ? 12 : boss ? 5 : 3;
@@ -1907,85 +2069,84 @@ function updatePlay(dt) {
     if (p.beam) beamSlots |= 1 << p.slot;
     else normalBulletCount++;
   }
-  if ((shooting || keys.fire) && player.cool <= 0 && normalBulletCount < maxB) {
-    const mk = vx => pBullets.push({ x: player.x - 1, y: PLAYER_Y - SHOT_H, w: 2, h: SHOT_H, vx });
-    mk(0);
-    if (active.wide > 0) { mk(-70); mk(70); }
-    for (let i = 0; i < active.beam; i++) {
-      if (beamSlots & (1 << i)) continue;
-      const x = player.x + BEAM_OFFSETS[i];
-      pBullets.push({ x: x - 2, y: PLAYER_Y - 32, w: 4, h: 28, vx: 0, beam: true, slot: i });
-      spawnBurst(x, PLAYER_Y - 4, BEAM_COLOR, 3, 55);
-    }
-    player.cool = cd;
-    for (let i = 0; i < 3 && particles.length < MAX_PARTICLES; i++) particles.push({
-      x: player.x + rand(-3, 3), y: PLAYER_Y - 8, vx: rand(-20, 20), vy: rand(-90, -40),
-      life: 0.1, max: 0.1, color: "#7df9ff", size: 2,
-    });
-    sfx.shoot();
-    if (active.beam > 0) sfx.beam();
+  const needed = active.wide > 0 ? 3 : 1;
+  if (normalBulletCount + needed > maxB) return;
+  const mk = vx => pBullets.push({ x: player.x - 1, y: PLAYER_Y - SHOT_H, w: 2, h: SHOT_H, vx });
+  mk(0);
+  if (active.wide > 0) { mk(-70); mk(70); }
+  for (let i = 0; i < active.beam; i++) {
+    if (beamSlots & (1 << i)) continue;
+    const x = player.x + BEAM_OFFSETS[i];
+    pBullets.push({ x: x - 2, y: PLAYER_Y - 32, w: 4, h: 28, vx: 0, beam: true, slot: i });
+    spawnBurst(x, PLAYER_Y - 4, BEAM_COLOR, 3, 55);
   }
+  player.cool = cd;
+  for (let i = 0; i < 3 && particles.length < MAX_PARTICLES; i++) particles.push({
+    x: player.x + rand(-3, 3), y: PLAYER_Y - 8, vx: rand(-20, 20), vy: rand(-90, -40),
+    life: 0.1, max: 0.1, color: "#7df9ff", size: 2,
+  });
+  sfx.shoot();
+  if (active.beam > 0) sfx.beam();
+}
+
+function spawnExhaust() {
   if (player.alive && particles.length < MAX_PARTICLES) {
     particles.push({
       x: player.x + rand(-2, 2), y: PLAYER_Y + 15, vx: rand(-12, 12), vy: rand(50, 110),
       life: rand(0.08, 0.2), max: 0.2, color: Math.random() < 0.5 ? "#7df9ff" : "#ff9a5c", size: 2,
     });
   }
+}
 
-  updateSquad(dt);
-  updateFlights(dt);
-  updateBoss(dt);
-  if (state !== "play") return;
+function moveFormation(dt) {
+  if (!aliens.some(a => a.alive && !a.flight)) return;
+  form.ox += form.dir * formSpeed() * dt;
+  const b = formBounds();
+  if (form.dir > 0 && b.max > W - 8) { form.ox -= b.max - (W - 8); form.dir = -1; form.oy += DROP; }
+  else if (form.dir < 0 && b.min < 8) { form.ox += 8 - b.min; form.dir = 1; form.oy += DROP; }
 
-  // --- 編隊移動 ---
-  if (aliens.some(a => a.alive && !a.flight)) {
-    form.ox += form.dir * formSpeed() * dt;
-    const b = formBounds();
-    if (form.dir > 0 && b.max > W - 8) { form.ox -= b.max - (W - 8); form.dir = -1; form.oy += DROP; }
-    else if (form.dir < 0 && b.min < 8) { form.ox += 8 - b.min; form.dir = 1; form.oy += DROP; }
+  const period = clamp(0.65 * (aliveN / TOTAL) + 0.08, 0.1, 0.73);
+  form.animT += dt;
+  if (form.animT >= period) {
+    form.animT = 0; form.anim ^= 1;
+    sfx.step(form.anim === 1);
+  }
+}
 
-    const period = clamp(0.65 * (aliveN / TOTAL) + 0.08, 0.1, 0.73);
-    form.animT += dt;
-    if (form.animT >= period) {
-      form.animT = 0; form.anim ^= 1;
-      sfx.step(form.anim === 1);
-    }
-
-    erodeBarriers();
-
-    // 侵入チェック
-    const prect = playerRect();
-    for (const a of aliens) {
-      if (!a.alive || a.flight) continue;
-      const r = alienRectInto(a, SCRATCH);
-      if (r.y + r.h >= PLAYER_Y + 8 || hit(r, prect)) {
-        spawnBurst(prect.x + 13, prect.y + 8, "#c8f7ff", 26, 160);
-        boom(0.6, 0.3, 500);
-        gameOver();
-        return;
-      }
+function checkInvasion() {
+  const prect = playerRect();
+  for (const a of aliens) {
+    if (!a.alive || a.flight) continue;
+    const r = alienRectInto(a, SCRATCH);
+    if (r.y + r.h >= PLAYER_Y + 8 || hit(r, prect)) {
+      spawnBurst(prect.x + 13, prect.y + 8, "#c8f7ff", 26, 160);
+      boom(0.6, 0.3, 500);
+      gameOver();
+      return;
     }
   }
+}
 
-  // --- 敵の射撃 ---
-  fireT -= dt;
+function updateEnemyFire(dt) {
+  form.fireT -= dt;
   const maxEB = maxEnemyBullets();
-  if (fireT <= 0 && bannerT <= 0 && aliveN > 0) {
-    fireT = enemyFireInterval() * rand(0.5, 1.5) * (0.55 + 0.45 * (aliveN / TOTAL));
+  if (form.fireT <= 0 && bannerT <= 0 && aliveN > 0) {
+    form.fireT = enemyFireInterval() * rand(0.5, 1.5) * (0.55 + 0.45 * (aliveN / TOTAL));
     const r = eBullets.length < maxEB && pickShooter();
     if (r) enemyShot(r.x + r.w / 2 - 1.5, r.y + r.h, Math.random() < aimedChance());
   }
   // ウェーブ 16 からは、ときどき編隊の 1 体が 3 方向に広がる弾をまとめて撃つ(間隔は少しずつ縮む)。
   if (wave >= VOLLEY_WAVE && bannerT <= 0 && aliveN > 0) {
-    volleyT -= dt;
-    if (volleyT <= 0) {
-      volleyT = Math.max(2.5, 6 - (wave - VOLLEY_WAVE) * 0.25) * rand(0.8, 1.2);
+    form.volleyT -= dt;
+    if (form.volleyT <= 0) {
+      form.volleyT = Math.max(2.5, 6 - (wave - VOLLEY_WAVE) * 0.25) * rand(0.8, 1.2);
       const r = eBullets.length + 3 <= maxEB && pickShooter();
       if (r) for (const vx of [-70, 0, 70]) enemyShot(r.x + r.w / 2 - 1.5, r.y + r.h, false, vx);
     }
   }
+}
 
-  // --- ボーナス円盤 ---
+function updateSaucer(dt) {
   saucerT -= dt;
   if (!saucer && saucerT <= 0 && aliveN > 4) {
     const fromLeft = Math.random() < 0.5;
@@ -1996,13 +2157,15 @@ function updatePlay(dt) {
     saucerSoundStart();
   }
   if (saucer) {
+    rememberPosition(saucer);
     saucer.x += saucer.vx * dt;
     if (saucer.x > W + 40 || saucer.x < -74) {
       saucer = null; saucerSoundStop(); saucerT = rand(14, 26);
     }
   }
+}
 
-  // --- パワーアップカプセル ---
+function updatePowerups(dt) {
   const prInf = { x: player.x - 17, y: PLAYER_Y - 4, w: 34, h: 24 };
   for (let i = powerups.length - 1; i >= 0; i--) {
     const u = powerups[i];
@@ -2013,72 +2176,120 @@ function updatePlay(dt) {
       powerups.splice(i, 1);
     }
   }
+}
 
-  updateLaser(dt);
-
-  // --- 自弾 ---
-  for (let i = pBullets.length - 1; i >= 0; i--) {
-    const p = pBullets[i];
+function moveProjectiles(dt) {
+  for (const p of pBullets) {
+    rememberPosition(p);
     p.y -= SHOT_SPEED * dt;
     p.x += (p.vx || 0) * dt;
-    // 自機の弾は自陣のバリアを素通りする(バリアは敵弾から身を守るためのもの)。
-    let dead = p.y + p.h < 0 || p.x < -20 || p.x > W + 20;
-    if (!dead) {
-      for (let j = eBullets.length - 1; j >= 0; j--) {
-        if (hit(p, eBullets[j])) {
-          spawnBurst(p.x, p.y, "#ffffff", 6, 90);
-          sfx.spark();
-          eBullets.splice(j, 1);
-          dead = true;
-          break;
-        }
-      }
-    }
-    if (!dead && saucer && hit(p, saucer)) {
-      killSaucer();
-      dead = true;
-    }
-    if (!dead && hitBoss(p, 1)) dead = true;
-    if (!dead) {
-      for (const a of aliens) {
-        if (!a.alive) continue;
-        const r = alienRectInto(a, SCRATCH);
-        if (hit(p, r)) { killAlien(a, r); dead = true; break; }
-      }
-    }
-    if (dead) pBullets.splice(i, 1);
   }
-
-  // --- 敵弾 ---
-  const prect = playerRect();
-  for (let i = eBullets.length - 1; i >= 0; i--) {
-    const b = eBullets[i];
+  for (const b of eBullets) {
+    rememberPosition(b);
     b.y += b.vy * dt;
     b.x += (b.vx || 0) * dt;
-    let dead = false;
-    if (b.x < -20 || b.x > W + 20) dead = true;
-    if (b.y + b.h > GROUND_Y) { spawnBurst(b.x + 1, GROUND_Y, "#ffd24d", 5, 60); dead = true; }
-    if (!dead && barrierHit(b, 1)) dead = true;
-    if (!dead && player.alive && player.inv <= 0 && hit(b, prect)) { dead = true; damagePlayer(); }
-    if (dead) eBullets.splice(i, 1);
-    if (state !== "play") return;
   }
+}
 
-  // --- ウェーブクリア ---
-  if (aliveN === 0 && !boss) {
-    saucerSoundStop();
-    pBullets = []; eBullets = []; powerups = [];
-    special.laserT = 0;
-    if (waveNoDamage) {
-      perfectBonus = 500 + wave * 100;
-      addScore(perfectBonus);
-      sfx.perfect();
-    } else {
-      perfectBonus = 0;
-      sfx.clear();
-    }
-    setState("clear");
+function interceptBullet(p) {
+  let first = Infinity, index = -1;
+  for (let i = eBullets.length - 1; i >= 0; i--) {
+    const time = contactTime(p, eBullets[i]);
+    if (time < first) { first = time; index = i; }
   }
+  if (index < 0) return false;
+  eBullets.splice(index, 1);
+  spawnBurst(p.x, p.y, "#ffffff", 6, 90);
+  sfx.spark();
+  return true;
+}
+
+function hitAlien(p) {
+  let first = Infinity, target = null;
+  for (const a of aliens) {
+    if (!a.alive) continue;
+    const time = contactTime(p, alienRectInto(a, SCRATCH), a.previous);
+    if (time < first || (time === first && target && formationOrder(a, target) < 0)) {
+      first = time;
+      target = a;
+    }
+  }
+  if (!target) return false;
+  killAlien(target);
+  return true;
+}
+
+function resolvePlayerShots() {
+  // 自弾はバリアを素通り。敵弾との相殺、円盤、ボス、通常敵の順に判定する。
+  for (let i = pBullets.length - 1; i >= 0; i--) {
+    const p = pBullets[i];
+    const outside = p.y + p.h < 0 || p.x < -20 || p.x > W + 20;
+    if (!outside && !interceptBullet(p)) {
+      if (saucer && contactTime(p, saucer) < Infinity) killSaucer();
+      else if (!hitBoss(p, 1) && !hitAlien(p)) continue;
+    }
+    pBullets.splice(i, 1);
+  }
+}
+
+function resolveEnemyShots(previousPlayer) {
+  const ship = playerRect();
+  for (let i = eBullets.length - 1; i >= 0; i--) {
+    const b = eBullets[i];
+    if (b.y + b.h > GROUND_Y) spawnBurst(b.x + 1, GROUND_Y, "#ffd24d", 5, 60);
+    else if (b.x >= -20 && b.x <= W + 20 && !barrierHit(b, 1)) {
+      if (!player.alive || player.inv > 0 || contactTime(b, ship, previousPlayer) === Infinity) continue;
+      damagePlayer();
+      if (state !== "play") return; // hitPlayer が全弾を消去済み。
+    }
+    eBullets.splice(i, 1);
+  }
+}
+
+function clearWave() {
+  saucerSoundStop();
+  pBullets = []; eBullets = []; powerups = [];
+  special.laserT = 0;
+  if (waveNoDamage) {
+    perfectBonus = 500 + wave * 100;
+    addScore(perfectBonus);
+    sfx.perfect();
+  } else {
+    perfectBonus = 0;
+    sfx.clear();
+  }
+  setState("clear");
+}
+
+function updatePlay(dt) {
+  if (freezeT > 0) { freezeT -= dt; return; }
+  const previousPlayer = playerRect();
+  if (input.fire || pBullets.length) {
+    for (const a of aliens) if (a.alive) alienRectInto(a, a.previous ??= {});
+  }
+  bannerT = Math.max(0, bannerT - dt);
+  updatePlayer(dt);
+  firePlayerShots();
+  spawnExhaust();
+
+  updateSquad(dt);
+  updateFlights(dt);
+  updateBoss(dt);
+  if (state !== "play") return;
+  moveFormation(dt);
+  erodeBarriers(); // 全機が突入中でも、バリアに重なった機体は同じように削る。
+  checkInvasion();
+  if (state !== "play") return;
+  updateEnemyFire(dt);
+  updateSaucer(dt);
+  updatePowerups(dt);
+
+  moveProjectiles(dt);
+  updateLaser(dt);
+  resolvePlayerShots();
+  resolveEnemyShots(previousPlayer);
+  // 最後の敵を倒したフレームで被弾した場合はミス処理を優先する。
+  if (state === "play" && !enemiesRemain()) clearWave();
 }
 
 function update(dt) {
@@ -2309,14 +2520,14 @@ function drawHud() {
   ctx.fillRect(64, 44, special.charge, 8);
   drawText(ready ? "READY!" : `${Math.floor(special.charge)}%`, 172, 52, { align: "left", size: 10, color: ready ? "#ffe066" : BEAM_COLOR });
   drawText(`X BOMB ${special.bombs}/${BOMB_MAX}`, W - 12, 52, { align: "right", size: 11, color: "#ffe066" });
-  if (wave % 5 !== 0) {
+  if (form.pattern) {
     drawText("ACE", 236, 52, { size: 13, color: GOLD });
     for (let i = 0; i < ACE_THRESHOLDS.length; i++) {
-      const x = 262 + i * 22, earned = i < aceHits;
+      const x = 262 + i * 22, earned = i < form.aceHits;
       ctx.globalAlpha = earned ? 1 : 0.24;
       ctx.drawImage(ACE_IMG, x - 8, 42, 16, 10);
       ctx.globalAlpha = 1;
-      if (!earned && squad && i === aceHits) {
+      if (!earned && form.squad && i === form.aceHits) {
         ctx.fillStyle = GOLD;
         ctx.fillRect(x - 7, 54, 14, 1);
       }
@@ -2535,22 +2746,22 @@ function drawAce(x, y, t) {
 }
 
 function drawSquad(t) {
-  if (squad) {
+  if (form.squad) {
     // 金色の点線でつながる機体だけが同時に爆発する。
     ctx.save();
     ctx.strokeStyle = "#ffd354aa"; ctx.lineWidth = 2;
     ctx.setLineDash([3, 6]); ctx.lineDashOffset = -t * 32;
     ctx.beginPath();
-    for (const a of squad.members) {
+    for (const a of form.squad.members) {
       if (!a.alive) continue;
       const r = alienRectInto(a, SCRATCH);
       ctx.lineTo(r.x + r.w / 2, r.y + r.h / 2);
     }
     ctx.stroke(); ctx.restore();
-    for (const a of squad.members) {
+    for (const a of form.squad.members) {
       if (a.alive && !a.flight.leader) ctx.drawImage(TYPES[a.type].img[form.anim], a.flight.x, a.flight.y);
     }
-    const f = squad.members[0].flight;
+    const f = form.squad.members[0].flight;
     drawAce(Math.round(f.x) + 15, Math.round(f.y) + 9, t);
   }
   if (arcFlash) {
@@ -2652,11 +2863,11 @@ function drawGame(t) {
     ctx.globalAlpha = Math.min(1, bannerT * 2) * Math.min(1, p * 6 + 0.2);
     // 編隊とバリアの間にステージ名を出す。
     drawText(boss ? `LUMINA LV.${boss.level}` : `WAVE ${wave}`, W / 2, 370, { size: boss ? size * 0.7 : size, color: boss ? "#ff6ad5" : "#ffe066", weight: 900 });
-    if (!boss) {
+    if (form.pattern) {
       const width = Math.round(88 * Math.min(1, p * 4));
-      ctx.fillStyle = pattern.color;
+      ctx.fillStyle = form.pattern.color;
       ctx.fillRect(159 - width, 391, width, 2); ctx.fillRect(321, 391, width, 2);
-      drawText(pattern.name, W / 2, 399, { size: 15, spacing: 2, color: pattern.color });
+      drawText(form.pattern.name, W / 2, 399, { size: 15, spacing: 2, color: form.pattern.color });
       if (wave === 1) drawText(T("aceHint"), W / 2, 435, { size: 15, color: GOLD });
     }
     ctx.globalAlpha = 1;
@@ -2746,15 +2957,15 @@ function drawTitle(t) {
 
 function drawOverlay(t) {
   if (state === "clear") {
-    if (wave % 5 !== 0) {
-      const bonus = aceHits * ACE_BONUS + (aceHits === ACE_THRESHOLDS.length ? ACE_SWEEP : 0);
-      drawText(`ACE ${aceHits}/${ACE_THRESHOLDS.length}   ${bonus} PTS`, W / 2, 242, { size: 16, color: GOLD });
+    if (form.pattern) {
+      const bonus = aceBonus(form.aceHits);
+      drawText(`ACE ${form.aceHits}/${ACE_THRESHOLDS.length}   ${bonus} PTS`, W / 2, 242, { size: 16, color: GOLD });
     }
     drawText("WAVE CLEAR!", W / 2, 290, { size: 30, color: "#7dff7a", weight: 900 });
     if (perfectBonus > 0) {
       drawText(`PERFECT! +${perfectBonus}`, W / 2, 326, { size: 17, color: "#ffe066" });
     }
-    drawText(`NEXT: WAVE ${wave + 1}${(wave + 1) % 5 === 0 ? " / BOSS" : ""}`, W / 2, 356, { size: 14, color: "#cfd8ff" });
+    drawText(`NEXT: WAVE ${wave + 1}${patternFor(wave + 1) ? "" : " / BOSS"}`, W / 2, 356, { size: 14, color: "#cfd8ff" });
     // 新しい攻撃が始まるウェーブの前には、何が来るかを予告する(1UP! の表示 y=430〜 より上に収める)。
     const news = WAVE_NEWS[wave + 1];
     if (news) drawText(T(news), W / 2, 380, { size: 15, color: "#ff8a9e" });

@@ -1,13 +1,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { game } = require("../../tests/helpers/game.cjs");
+const { loadPage } = require("../../tests/helpers/game.cjs");
 const { build } = require("./build.cjs");
-const script = build().match(/<script>([\s\S]*?)<\/script>/)[1];
+const page = build();
+const script = page.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 function duel() {
-  const run = game(script);
-  // 本体のテスト環境には試遊版の選択ボタンがない。
-  run("cvs.setAttribute = () => {}");
+  const run = loadPage(page, script);
   run("startGame(); bannerT = 0");
   return run;
 }

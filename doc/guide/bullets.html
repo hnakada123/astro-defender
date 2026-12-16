@@ -69,25 +69,63 @@
 </nav></details>
 <main id="main" class="doc-main">
 <nav class="breadcrumb" aria-label="現在の位置"><a href="../source.html">ソースコード解説</a> / 09 弾の移動と衝突の順序</nav>
-<article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 09 · 全23項目</p><h1>弾の移動と衝突の順序</h1><p class="lead">配列の逆順走査、弾が消える条件、シールドとミスの分岐を説明します。</p><p class="source-ref">主な参照先：pBullets / eBullets / damagePlayer / hitPlayer</p></header>
+<article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 09 · 全23項目</p><h1>弾の移動と衝突の順序</h1><p class="lead">配列の逆順走査、弾が消える条件、シールドとミスの分岐を説明します。</p><p class="source-ref">主な参照先：moveProjectiles / contactTime / resolvePlayerShots / resolveEnemyShots</p></header>
 <h2 id="section-1">弾は位置と速度を持つオブジェクト</h2>
-<figure class="code-block"><figcaption><span>game.html · L2019–2026</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L2019-L2026">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L2019–2026"><code>  // --- 自弾 ---
-  for (let i = pBullets.length - 1; i &gt;= 0; i--) {
-    const p = pBullets[i];
+<figure class="code-block"><figcaption><span>game.html · L2181–2192</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L2181-L2192">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L2181–2192"><code>function moveProjectiles(dt) {
+  for (const p of pBullets) {
+    rememberPosition(p);
     p.y -= SHOT_SPEED * dt;
     p.x += (p.vx || 0) * dt;
-    // 自機の弾は自陣のバリアを素通りする(バリアは敵弾から身を守るためのもの)。
-    let dead = p.y + p.h &lt; 0 || p.x &lt; -20 || p.x &gt; W + 20;
-    if (!dead) {</code></pre></figure>
+  }
+  for (const b of eBullets) {
+    rememberPosition(b);
+    b.y += b.vy * dt;
+    b.x += (b.vx || 0) * dt;
+  }
+}</code></pre></figure>
 <p>自弾は毎秒 <code>SHOT_SPEED</code> = 600 pxで上へ進み、横方向の速度がある弾は xも変化します。画面外へ出たら削除対象です。敵弾は各オブジェクトの <code>vy</code>、必要なら <code>vx</code> を使って進めます。ルミナの扇状の弾や、自機を狙って斜めに飛ぶ狙い撃ちの弾（赤く描く <code>aimed</code> の弾）が <code>vx</code> を持ちます（「<a href="formation.html">07 敵の編隊とウェーブ生成</a>」）。</p>
-<p>通常弾の長さ <code>SHOT_H</code> は14 pxです。<code>dt</code> の上限0.05秒のフレームでは弾が30 px進みますが、これが敵の高さ16 pxと弾の長さ14 pxの合計を超えないため、弾が敵を飛び越えて当たり損ねることはありません。</p>
+<p>0.05秒の間に自弾は30px上がり、毎秒200pxの敵弾は10px下がります。例えば自弾の上端がy=300、敵弾の上端がy=276なら、次に描くときには自弾の下端がy=284、敵弾の上端がy=286になり、すでにすれ違っています。<code>contactTime()</code> は相手を基準にした移動を調べ、横と縦で重なる時間帯が共通する場合に最初の接触時刻を返します。接触しなければ <code>Infinity</code> です。</p>
+<figure class="code-block"><figcaption><span>game.html · L995–1016</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L995-L1016">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L995–1016"><code>function contactTime(a, b, startB = b.previous ?? b) {
+  const startA = a.previous ?? a;
+  const x = startA.x - startB.x, y = startA.y - startB.y;
+  const dx = a.x - b.x - x, dy = a.y - b.y - y;
+  let enter = 0, exit = 1;
+  if (dx === 0) {
+    if (x &lt;= -a.w || x &gt;= b.w) return Infinity;
+  } else {
+    const t0 = (-a.w - x) / dx, t1 = (b.w - x) / dx;
+    enter = Math.max(enter, Math.min(t0, t1));
+    exit = Math.min(exit, Math.max(t0, t1));
+    if (enter &gt;= exit) return Infinity;
+  }
+  if (dy === 0) {
+    if (y &lt;= -a.h || y &gt;= b.h) return Infinity;
+  } else {
+    const t0 = (-a.h - y) / dy, t1 = (b.h - y) / dy;
+    enter = Math.max(enter, Math.min(t0, t1));
+    exit = Math.min(exit, Math.max(t0, t1));
+  }
+  return enter &lt; exit ? enter : Infinity;
+}</code></pre></figure>
 <h2 id="section-2">衝突を調べる順番にも意味がある</h2>
+<figure class="code-block"><figcaption><span>game.html · L2222–2233</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L2222-L2233">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L2222–2233"><code>function resolvePlayerShots() {
+  // 自弾はバリアを素通り。敵弾との相殺、円盤、ボス、通常敵の順に判定する。
+  for (let i = pBullets.length - 1; i &gt;= 0; i--) {
+    const p = pBullets[i];
+    const outside = p.y + p.h &lt; 0 || p.x &lt; -20 || p.x &gt; W + 20;
+    if (!outside &amp;&amp; !interceptBullet(p)) {
+      if (saucer &amp;&amp; contactTime(p, saucer) &lt; Infinity) killSaucer();
+      else if (!hitBoss(p, 1) &amp;&amp; !hitAlien(p)) continue;
+    }
+    pBullets.splice(i, 1);
+  }
+}</code></pre></figure>
 <div class="table-wrap" tabindex="0" role="region" aria-label="順番・自弾の処理"><table><thead><tr><th scope="col">順番</th><th scope="col">自弾の処理</th></tr></thead><tbody><tr><th scope="row">1</th><td>画面外かどうかを調べる</td></tr><tr><th scope="row">2</th><td>敵弾と相殺する</td></tr><tr><th scope="row">3</th><td>ボーナス円盤、ボスとの衝突を調べる</td></tr><tr><th scope="row">4</th><td>通常の敵に当たれば撃破し、弾を消す</td></tr></tbody></table></div>
-<p><code>dead</code> が true になった弾は後続の対象を攻撃しません。連結ビームも通常弾と同じく、最初に当たった1体を倒した時点で消え、貫通はしません。自機の弾はバリアを調べないので、通常弾・3方向ショット・連結ビームのどれも自陣のバリアを素通りします。バリアを削るのは敵弾と、重なった敵だけです。合体レーザーは別の処理です。</p>
+<p>同じ種類の相手が進路上に複数いれば、最初に重なる相手を選びます。衝突した弾は配列から取り除きます。連結ビームも通常弾と同じく、最初に当たった1体を倒した時点で消え、貫通はしません。自機の弾はバリアを調べないので、通常弾・3方向ショット・連結ビームのどれも自陣のバリアを素通りします。バリアを削るのは敵弾と、重なった敵だけです。合体レーザーは別の処理です。</p>
 <h2 id="section-3">削除しながら調べるなら後ろから</h2>
 <p><code>splice(i, 1)</code> は要素を消し、後ろの要素を前へ詰めます。前から進むループだと、詰まってきた要素を飛ばすことがあります。末尾から先頭へ調べれば、まだ調べていない要素の位置は変わりません。</p>
 <h2 id="section-4">シールドと残機減少を分ける</h2>
-<figure class="code-block"><figcaption><span>game.html · L1830–1842</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1830-L1842">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1830–1842"><code>function damagePlayer() {
+<figure class="code-block"><figcaption><span>game.html · L1993–2005</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1993-L2005">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1993–2005"><code>function damagePlayer() {
   waveNoDamage = false;
   resetCombo();
   if (active.shield &gt; 0) {
@@ -100,7 +138,7 @@
   }
   hitPlayer();
 }</code></pre></figure>
-<p>ダメージを受けると、まずノーダメージ記録とコンボを解除します。シールドがあればそれを消費し、1.2秒の無敵時間を与えます。シールドがなければ <code>hitPlayer()</code> が残機を減らし、連結砲を <code>BEAM_LOSS</code> の2門だけ減らして <code>dying</code> に移します。ミスの演出中は円盤も止まるので、円盤の効果音もここで止め、プレイに戻る時に鳴らし直します（演出中にタブを隠しても音が鳴り続けないように）。射撃中かどうかを表す <code>shooting</code> は消さないので、射撃ボタンを押し続けていれば復帰後もそのまま撃てます。</p>
+<p>ダメージを受けると、まずノーダメージ記録とコンボを解除します。シールドがあればそれを消費し、1.2秒の無敵時間を与えます。シールドがなければ <code>hitPlayer()</code> が残機を減らし、連結砲を <code>BEAM_LOSS</code> の2門だけ減らして <code>dying</code> に移します。ミスの演出中は円盤も止まるので、円盤の効果音もここで止め、プレイに戻る時に鳴らし直します（演出中にタブを隠しても音が鳴り続けないように）。押しているボタンやキーを記録した <code>input</code> は消さないので、射撃ボタンを押し続けていれば復帰後もそのまま撃てます。</p>
 <aside class="exercise"><strong>確かめてみよう</strong><p><code>damagePlayer()</code> と <code>hitPlayer()</code> の役割を分けて確認してください。シールドで防いでもノーダメージボーナスの条件から外れる理由を説明できますか。</p>
 </aside>
 </article>

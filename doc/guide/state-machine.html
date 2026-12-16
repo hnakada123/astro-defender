@@ -71,16 +71,16 @@
 <nav class="breadcrumb" aria-label="現在の位置"><a href="../source.html">ソースコード解説</a> / 03 画面と状態遷移</nav>
 <article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 03 · 全23項目</p><h1>画面と状態遷移</h1><p class="lead">タイトル、プレイ、ミス、クリア、ゲームオーバーを状態で管理します。</p><p class="source-ref">主な参照先：state / stateT / setState / setPaused</p></header>
 <h2 id="section-1">画面名を1つの変数で表す</h2>
-<figure class="code-block"><figcaption><span>game.html · L914–916</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L914-L916">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L914–916"><code>let state = &quot;title&quot;;       // title | play | dying | clear | gameover
+<figure class="code-block"><figcaption><span>game.html · L930–932</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L930-L932">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L930–932"><code>let state = &quot;title&quot;;       // title | play | dying | clear | gameover
 let stateT = 0;
 let paused = false;</code></pre></figure>
 <div class="table-wrap" tabindex="0" role="region" aria-label="状態・起きること・次の状態"><table><thead><tr><th scope="col">状態</th><th scope="col">起きること</th><th scope="col">次の状態</th></tr></thead><tbody><tr><th scope="row"><code>title</code></th><td>隊長機の撃破デモと得点表を交互に表示</td><td><code>startGame()</code> で <code>play</code></td></tr><tr><th scope="row"><code>play</code></th><td>移動・射撃・衝突を処理</td><td>被弾で <code>dying</code>、全滅で <code>clear</code>、侵入で <code>gameover</code></td></tr><tr><th scope="row"><code>dying</code></th><td>ミスの演出を待つ</td><td>1.15秒を超えると残機に応じて復帰か終了</td></tr><tr><th scope="row"><code>clear</code></th><td>クリア演出を表示</td><td>1.6秒を超えると次のウェーブを作って <code>play</code></td></tr><tr><th scope="row"><code>gameover</code></th><td>結果を表示</td><td>0.6秒を超えてから開始入力で再挑戦。15秒後にタイトルへ戻る</td></tr></tbody></table></div>
 <h2 id="section-2">状態の切り替えと経過時間</h2>
-<figure class="code-block"><figcaption><span>game.html · L951–954</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L951-L954">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L951–954"><code>function setState(s) {
+<figure class="code-block"><figcaption><span>game.html · L976–979</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L976-L979">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L976–979"><code>function setState(s) {
   state = s; stateT = 0;
   cvs.style.cursor = (s === &quot;play&quot; &amp;&amp; !paused) ? &quot;none&quot; : &quot;pointer&quot;;
 }</code></pre></figure>
-<figure class="code-block"><figcaption><span>game.html · L2084–2101</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L2084-L2101">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L2084–2101"><code>function update(dt) {
+<figure class="code-block"><figcaption><span>game.html · L2295–2312</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L2295-L2312">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L2295–2312"><code>function update(dt) {
   stateT += dt;
   updateCommon(dt);
   if (state === &quot;play&quot;) {
@@ -100,6 +100,37 @@ let paused = false;</code></pre></figure>
 }</code></pre></figure>
 <p>タイトルの <code>drawAceDemo()</code> は時刻から機体や弾の位置を計算して描画します。デモで隊長機を倒しても、実際の得点やハイスコアには影響しません。</p>
 <p><code>stateT</code> は現在の状態になってからの秒数です。切り替えるたびに0へ戻すことで、「ミスしてから何秒待つか」をその状態だけの条件として書けます。<code>updateCommon()</code> は星やパーティクルなどの共通処理、<code>updatePlay()</code> は戦闘専用の処理です。<code>clear</code> では入力を待たず、1.6秒を超えたフレームで <code>wave++</code>・<code>makeWave()</code>・<code>setState(&quot;play&quot;)</code> を続けて実行し、次のウェーブを始めます（<a href="upgrades.html">ウェーブクリアと次のウェーブ</a>）。<code>dying</code> からプレイに戻る時は、ミスした時に <code>hitPlayer()</code> が止めた円盤の効果音を、円盤がまだ画面にいれば鳴らし直します。</p>
+<p>戦闘の順番は <code>updatePlay()</code> にまとまっています。移動前の位置を記録し、両陣営の弾を進めてから衝突を判定します。ミスや侵入で状態が変わったら、その先の戦闘処理を打ち切ります。</p>
+<figure class="code-block"><figcaption><span>game.html · L2264–2293</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L2264-L2293">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L2264–2293"><code>function updatePlay(dt) {
+  if (freezeT &gt; 0) { freezeT -= dt; return; }
+  const previousPlayer = playerRect();
+  if (input.fire || pBullets.length) {
+    for (const a of aliens) if (a.alive) alienRectInto(a, a.previous ??= {});
+  }
+  bannerT = Math.max(0, bannerT - dt);
+  updatePlayer(dt);
+  firePlayerShots();
+  spawnExhaust();
+
+  updateSquad(dt);
+  updateFlights(dt);
+  updateBoss(dt);
+  if (state !== &quot;play&quot;) return;
+  moveFormation(dt);
+  erodeBarriers(); // 全機が突入中でも、バリアに重なった機体は同じように削る。
+  checkInvasion();
+  if (state !== &quot;play&quot;) return;
+  updateEnemyFire(dt);
+  updateSaucer(dt);
+  updatePowerups(dt);
+
+  moveProjectiles(dt);
+  updateLaser(dt);
+  resolvePlayerShots();
+  resolveEnemyShots(previousPlayer);
+  // 最後の敵を倒したフレームで被弾した場合はミス処理を優先する。
+  if (state === &quot;play&quot; &amp;&amp; !enemiesRemain()) clearWave();
+}</code></pre></figure>
 <h2 id="section-3">ポーズは別のフラグ</h2>
 <p><code>paused</code> は <code>state</code> と独立しています。プレイ中またはミスの演出中に一時停止しても、どちらの状態だったかは失われません。<code>setPaused(true)</code> は押しっぱなしの入力を解放し、音の予約を止めます。</p>
 <aside class="note"><strong>読み解くポイント</strong><p>画面の描き分けとルールの進行は別です。クリア表示中も星やパーティクルは動きますが、<code>state === &quot;play&quot;</code> ではないため戦闘は進みません。</p>

@@ -14,11 +14,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Split combat into steps for movement, firing, collision detection and wave completion. Each formation now defines its layout and flight path together. Updated both source guides and added tests that compare their excerpts with the source files.
+- Bomb and laser kills now score in formation row and column order, with escorts counted immediately after their ace. An ace kill keeps its full 55 ms freeze when other enemies fall at the same time.
 - Lumina, the star-eating jellyfish, replaces the battleship every fifth wave. Shoot the golden star back to stun Lumina for 2.25 seconds and deal double damage with shots and lasers. At half health Lumina gains a second strike lane and a wider fan of bullets.
 - Links to the game from the English game guide and the English source code guide now open `game.html?lang=en`, so the game appears in English whatever the browser language or the saved choice (the saved choice is left alone)
 
 ### Fixed
 
+- Shots that cross enemy bullets or diving enemies between frames now register hits. Enemy bullets stop at the first solid barrier cell they reach.
+- Releasing the left mouse button while holding the right now stops firing. Switching tabs during a miss or wave clear releases held controls. Focused buttons and links keep their Enter and Space actions.
+- Finishing a game in another tab could overwrite a higher saved score.
+- Three-way shots now wait for three free slots so the main gun stays within its 12-shot limit.
+- Special attacks can no longer spend resources after the last kill. A diving enemy now erodes barriers even if it is the only enemy left.
+- Old chapter bookmarks such as `#s07` now reach the right section from the root landing page.
 - Right-clicking while holding the left mouse button to fire now triggers the charged laser.
 - Posting the English game guide on X showed no card image, because X had read the page before it had card tags. The post link now passes `doc/index.en.html?lang=en`, which points to the same page
 

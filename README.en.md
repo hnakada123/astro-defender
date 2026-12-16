@@ -144,7 +144,7 @@ The English guide puts all 23 chapters on one page; the Japanese guide lists the
 | `assets/social/` | Card images shown when the game guide is shared on X and similar sites (`generation.txt` explains how to rebuild them) |
 | `screenshots/` | Screenshots for this README |
 | `promo/` | Trailer videos (v1.0.0, English and Japanese) |
-| `tests/` | Tests for the game logic |
+| `tests/` | Tests for the game logic and guides |
 
 When you change the CSS or JavaScript of the guide pages, also bump the `?v=date-number` tag (for example `?v=20261010-1`) that each page adds to those files,
 so browsers don't pair a new page with an old cached file.
@@ -154,6 +154,8 @@ so browsers don't pair a new page with an old cached file.
 Node.js's built-in test runner covers the linked cannons, the special attacks, the boss,
 the diving enemies, later-wave enemy fire, combos and extra lives, input handling, the dot font,
 the particle cap, and what happens on a miss or a wave transition (no extra packages required).
+The tests also check collisions between frames, scoring for simultaneous kills, high scores across tabs
+and old chapter bookmarks. Each numbered excerpt in both guides is compared with the corresponding source lines.
 
 ```sh
 node --test tests/*.test.cjs

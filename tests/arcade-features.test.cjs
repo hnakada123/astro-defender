@@ -4,10 +4,10 @@ const { game } = require("./helpers/game.cjs");
 
 test("kills fill a capped laser gauge; laser kills pierce a column without recharging or eroding cover", () => {
   const run = game();
-  run("for (const a of aliens.slice(0, 17)) killAlien(a, alienRect(a))");
+  run("for (const a of aliens.slice(0, 17)) killAlien(a)");
   assert.equal(run("special.charge"), 100);
   run(`
-    freezeT = 0; form.ox = 200; player.x = mouseX = 218;
+    freezeT = 0; form.ox = 200; player.x = input.mouseX = 218;
     aliens = [{r: 0, c: 0, type: 'c', alive: true}, {r: 1, c: 0, type: 'c', alive: true}, {r: 0, c: 4, type: 'c', alive: true}];
     aliveN = 3;
     eBullets = [{x: 218, y: 350, w: 3, h: 9, vy: 0}, {x: 20, y: 350, w: 3, h: 9, vy: 0}];
@@ -66,7 +66,8 @@ test("a bomb clears bullets, destroys nearby enemies, preserves distant enemies 
 
 test("wave 5 starts Lumina with a vulnerable body and rewards a direct kill", () => {
   const run = game();
-  run("wave = 5; makeWave(); bannerT = 0; updatePlay(0)");
+  run.wave(5);
+  run("updatePlay(0)");
   assert.equal(run("aliens.length"), 0);
   assert.equal(run("state"), "play");
   assert.equal(run("boss.hp"), 186);
@@ -82,8 +83,9 @@ test("wave 5 starts Lumina with a vulnerable body and rewards a direct kill", ()
 
 test("shooting a star rewards its return once and doubles shots and lasers for 2.25 seconds", () => {
   const run = game();
+  run.wave(5);
   run(`
-    wave = 5; makeWave(); bannerT = 0; launchStar(boss);
+    launchStar(boss);
     const target = { x: boss.star.x, y: boss.star.y, w: 2, h: 10 };
   `);
   assert.ok(run("hitBoss(target, 1)"));
@@ -110,8 +112,9 @@ test("shooting a star rewards its return once and doubles shots and lasers for 2
 
 test("a laser returns a star without recharging during the beam, a bomb spares returning stars", () => {
   const run = game();
+  run.wave(5);
   run(`
-    wave = 5; makeWave(); bannerT = 0; launchStar(boss);
+    launchStar(boss);
     player.x = boss.star.x; special.charge = 100; activateLaser(); updateLaser(0.02);
     activateBomb();
   `);
@@ -126,11 +129,12 @@ test("a laser returns a star without recharging during the beam, a bomb spares r
 
 test("a returned star can finish the wave, restock a bomb and leave no boss state behind", () => {
   const run = game();
+  run.wave(5);
   run(`
-    wave = 5; makeWave(); bannerT = 0; boss.hp = 8;
+    boss.hp = 8;
     launchStar(boss); hitBoss({ ...boss.star, w: 2, h: 5 }, 1);
-    for (let i = 0; i < 40; i++) update(1/60);
   `);
+  run.advance(40);
   assert.equal(run("state"), "clear");
   assert.equal(run("score"), 3150);
   assert.equal(run("special.bombs"), 3);
@@ -140,7 +144,8 @@ test("a returned star can finish the wave, restock a bomb and leave no boss stat
 
 test("the first sting locks its warning while Lumina swims and can be cancelled by a bomb", () => {
   const run = game();
-  run("wave = 5; makeWave(); bannerT = 0; player.inv = 0; boss.attackT = 0; updateBoss(0.01)");
+  run.wave(5);
+  run("boss.attackT = 0; updateBoss(0.01)");
   assert.equal(run("boss.warning"), 1.05);
   assert.equal(run("boss.lanes.join()"), "240");
   run("player.x = 30; updateBoss(0.5)");
@@ -158,8 +163,8 @@ test("the first sting locks its warning while Lumina swims and can be cancelled 
 test("at half health Lumina warns of two strikes and leaves a safe gap even near the edges", () => {
   const run = game();
   for (const x of [20, 240, 460]) {
+    run.wave(5);
     run(`
-      wave = 5; makeWave(); bannerT = 0; player.inv = 0;
       player.x = ${x}; damageBoss(boss.hp / 2); warnSting(boss); draw(0);
     `);
     assert.equal(run("boss.enraged"), true);
@@ -175,7 +180,7 @@ test("pressing the right button during left-button fire triggers the laser witho
   run("special.charge = 100");
   run.event("pointerdown", { button: 0, buttons: 1, clientX: 240 });
   run.event("pointermove", { button: 2, buttons: 3, clientX: 240 });
-  assert.ok(run("shooting && special.charge === 0 && special.laserT > 0"));
+  assert.ok(run("input.shooting && special.charge === 0 && special.laserT > 0"));
 });
 
 test("boss fights allow five main shots on screen instead of three", () => {
@@ -183,19 +188,21 @@ test("boss fights allow five main shots on screen instead of three", () => {
   run(`
     // 発射間隔を毎フレーム 0 に戻し、画面内の弾数上限だけで発射が止まるようにする。
     function volley() {
-      pBullets = []; keys.fire = true;
+      pBullets = [];
       for (let i = 0; i < 30; i++) { player.cool = 0; updatePlay(0.01); }
       return pBullets.length;
     }
   `);
+  run.event("keydown", { key: " " });
   assert.equal(run("volley()"), 3);
-  run("wave = 5; makeWave(); bannerT = 0");
+  run.wave(5);
   assert.equal(run("volley()"), 5);
 });
 
 test("a tentacle damages a player in the warned lane and respects shield invulnerability", () => {
   const run = game();
-  run("wave = 5; makeWave(); bannerT = 0; player.inv = 0; active.shield = 1; boss.lanes = [player.x]; boss.stingT = 0.34; updateBoss(0.01)");
+  run.wave(5);
+  run("active.shield = 1; boss.lanes = [player.x]; boss.stingT = 0.34; updateBoss(0.01)");
   assert.equal(run("active.shield"), 0);
   assert.equal(run("lives"), 3);
   run("updateBoss(0.01)");
@@ -207,7 +214,11 @@ test("a tentacle damages a player in the warned lane and respects shield invulne
 
 test("wave clear advances to the next wave on its own and keeps held controls", () => {
   const run = game();
-  run("aliens.forEach(a => a.alive = false); aliveN = 0; keys.fire = true; shooting = true; keys.right = true; updatePlay(0)");
+  run.keep(0);
+  run.event("pointerdown", { clientX: 240 });
+  run.event("keydown", { key: " " });
+  run.event("keydown", { key: "ArrowRight" });
+  run("updatePlay(0)");
   assert.equal(run("state"), "clear");
   run("update(1.5)");
   assert.equal(run("state"), "clear");
@@ -216,17 +227,18 @@ test("wave clear advances to the next wave on its own and keeps held controls", 
   assert.equal(run("state"), "play");
   assert.equal(run("wave"), 2);
   assert.equal(run("aliveN"), 50);
-  assert.equal(run("keys.fire && shooting && keys.right"), true);
+  assert.equal(run("input.held.has(' ') && input.shooting && input.direction === 1"), true);
   run("update(0.01)");
   assert.equal(run("wave"), 2);
 });
 
 test("a click during the wave-clear banner starts firing in the next wave", () => {
   const run = game();
-  run("aliens.forEach(a => a.alive = false); aliveN = 0; shooting = false; updatePlay(0)");
+  run.keep(0);
+  run("updatePlay(0)");
   run.event("pointerdown", { clientX: 240, clientY: 580 });
   assert.equal(run("state"), "clear");
-  assert.equal(run("shooting"), true);
+  assert.equal(run("input.shooting"), true);
   run("update(1.7); bannerT = 0; player.cool = 0; updatePlay(0)");
   assert.equal(run("pBullets.length"), 1);
 });
@@ -264,7 +276,7 @@ test("the saucer hum stops during a miss, stays off in a hidden tab, and resumes
 test("divers, zigzags, and flankers warn before moving and return without ending the wave", () => {
   for (const mode of ["dive", "zigzag", "flank"]) {
     const run = game();
-    run(`wave = 2; flightT = Infinity; launchFlight(aliens[0], '${mode}'); const origin = alienRect(aliens[0]); updateFlights(0.1)`);
+    run(`wave = 2; form.flightT = Infinity; launchFlight(aliens[0], '${mode}'); const origin = alienRect(aliens[0]); updateFlights(0.1)`);
     assert.equal(run("alienRect(aliens[0]).x === origin.x && alienRect(aliens[0]).y === origin.y"), true);
     run("player.inv = 100; for (let i = 0; i < 600; i++) updateFlights(0.02)");
     assert.equal(run("aliens[0].flight"), null);
@@ -275,7 +287,7 @@ test("divers, zigzags, and flankers warn before moving and return without ending
 
 test("flight scheduling starts in wave two; a diver contact costs a life instead of an invasion game over", () => {
   const run = game();
-  run("flightT = 0; updateFlights(0.01)");
+  run("form.flightT = 0; updateFlights(0.01)");
   assert.equal(run("aliens.some(a => a.flight)"), false);
   run("wave = 2; updateFlights(0.01)");
   assert.equal(run("aliens.some(a => a.flight)"), true);
@@ -289,16 +301,17 @@ test("keyboard and right-click trigger specials; pausing freezes boss and weapon
   run("special.charge = 100");
   run.event("pointerdown", { button: 2, clientX: 240, clientY: 580 });
   assert.ok(run("special.laserT > 0"));
-  assert.equal(run("shooting"), false);
+  assert.equal(run("input.shooting"), false);
   run.event("keydown", { key: "x" });
   assert.equal(run("special.bombs"), 1);
-  run("wave = 5; makeWave(); bannerT = 0; special.charge = 100");
+  run.wave(5);
+  run("special.charge = 100");
   run.event("keydown", { key: "z" });
-  run("keys.fire = true");
+  run.event("keydown", { key: " " });
   run.event("keydown", { key: "p" });
   run("const snapshot = JSON.stringify({boss, special}); frame(last + 50)");
   assert.equal(run("JSON.stringify({boss, special}) === snapshot"), true);
-  assert.equal(run("keys.fire"), false);
+  assert.equal(run("input.held.has(' ')"), false);
 });
 
 test("ten consecutive clears cross both boss encounters and return to formation combat without losing the build", () => {
@@ -310,7 +323,7 @@ test("ten consecutive clears cross both boss encounters and return to formation 
     run(`
       bannerT = 0;
       if (boss) damageBoss(boss.hp);
-      else { for (const a of aliens) killAlien(a, alienRect(a)); }
+      else { for (const a of aliens) killAlien(a); }
       freezeT = 0; updatePlay(0); update(1.7);
     `);
     assert.equal(run("state"), "play");
@@ -324,7 +337,7 @@ test("ten consecutive clears cross both boss encounters and return to formation 
 test("the last airborne enemy keeps a wave active and can still be hit by a laser", () => {
   const run = game();
   run(`
-    wave = 2; aliens = [aliens[0]]; aliveN = 1; flightT = Infinity;
+    wave = 2; aliens = [aliens[0]]; aliveN = 1; form.flightT = Infinity;
     launchFlight(aliens[0], 'dive');
     Object.assign(aliens[0].flight, {x: player.x - 10, y: 350, warning: 0, vx: 0});
     updatePlay(0.01);
@@ -394,22 +407,23 @@ test("holding the mouse button through a miss keeps firing after respawn, like t
   run.event("pointerdown", { clientX: 240, clientY: 580 });
   run("hitPlayer()");
   assert.equal(run("state"), "dying");
-  assert.equal(run("shooting"), true);
+  assert.equal(run("input.shooting"), true);
   run("update(1.2); bannerT = 0; player.cool = 0; pBullets = []; updatePlay(0)");
   assert.equal(run("state"), "play");
   assert.equal(run("pBullets.length"), 1);
-  run("shooting = false; hitPlayer()");
-  run.event("pointerdown", { clientX: 240, clientY: 580 });
-  assert.equal(run("shooting"), true, "a press during the respawn wait counts too");
   run.event("pointerup");
-  assert.equal(run("shooting"), false);
+  run("hitPlayer()");
+  run.event("pointerdown", { clientX: 240, clientY: 580 });
+  assert.equal(run("input.shooting"), true, "a press during the respawn wait counts too");
+  run.event("pointerup");
+  assert.equal(run("input.shooting"), false);
 });
 
 test("the ship slows down while the laser fires, so one laser cannot sweep the whole formation", () => {
   const run = game();
   run(`
-    player.x = mouseX = 60; special.charge = 100; activateLaser();
-    mouseX = W; // 照射中にマウスを画面の右端まで振る
+    player.x = input.mouseX = 60; special.charge = 100; activateLaser();
+    input.mouseX = W; // 照射中にマウスを画面の右端まで振る
     for (let i = 0; i < 115; i++) { freezeT = 0; updatePlay(0.01); }
   `);
   assert.ok(run("special.laserT > 0"));
@@ -419,7 +433,8 @@ test("the ship slows down while the laser fires, so one laser cannot sweep the w
   assert.ok(run("aliveN >= 30"), `one laser destroyed ${run("50 - aliveN")} enemies`);
   run("const stopped = player.x; updatePlay(0.05)");
   assert.ok(run("player.x - stopped > 30"), "normal speed returns after the laser");
-  run("player.x = 240; inputMode = 'keys'; keys.right = true; special.charge = 100; activateLaser(); updatePlay(0.1)");
+  run.event("keydown", { key: "ArrowRight" });
+  run("player.x = 240; special.charge = 100; activateLaser(); updatePlay(0.1)");
   assert.ok(run("Math.abs(player.x - (240 + LASER_MOVE * 0.1)) < 0.01"), "keyboard movement slows down too");
 });
 
@@ -488,7 +503,7 @@ test("divers shoot back from wave 11, once per dive", () => {
 test("formations fire 3-way volleys from wave 16", () => {
   for (const w of [14, 16]) {
     const run = game();
-    run(`wave = ${w}; volleyT = 0; eBullets = []; updatePlay(0.01)`);
+    run(`wave = ${w}; form.volleyT = 0; eBullets = []; updatePlay(0.01)`);
     assert.equal(run("eBullets.length"), w >= 16 ? 3 : 0, `wave ${w}`);
     if (w >= 16) assert.equal(run("eBullets.map(b => b.vx).sort((a, b) => a - b).join()"), "-70,0,70");
   }
@@ -556,7 +571,8 @@ test("particles never exceed the cap, while bursts leave room for the ship's exh
   const run = game();
   run("for (let i = 0; i < 40; i++) spawnBurst(240, 300, '#ffffff', 16)");
   assert.equal(run("particles.length"), run("BURST_PARTICLES"));
-  run("shooting = true; updatePlay(1 / 60)");
+  run.event("pointerdown", { clientX: 240 });
+  run.advance(1);
   assert.ok(run("particles.length > BURST_PARTICLES"), "the exhaust and muzzle flash still appear after a mass kill");
   // パーティクルを減らさずに撃ち続けても、上限を超えない。
   run("var most = 0; for (let i = 0; i < 120; i++) { updatePlay(1 / 60); spawnBurst(240, 300, '#ffffff', 16); most = Math.max(most, particles.length); }");
