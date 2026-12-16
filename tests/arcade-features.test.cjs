@@ -64,66 +64,118 @@ test("a bomb clears bullets, destroys nearby enemies, preserves distant enemies 
   assert.equal(run("activateBomb()"), false);
 });
 
-test("every fifth wave is a boss encounter; turrets protect the core and must be destroyed first", () => {
+test("wave 5 starts Lumina with a vulnerable body and rewards a direct kill", () => {
   const run = game();
-  run(`
-    wave = 5; makeWave(); bannerT = 0; updatePlay(0);
-    function shootPart(index) {
-      const r = bossPartRect(boss.parts[index]);
-      pBullets = [{x: r.x + 10, y: r.y + 12, w: 2, h: 10}]; updatePlay(0);
-    }
-    const coreHp = boss.parts[2].hp;
-  `);
+  run("wave = 5; makeWave(); bannerT = 0; updatePlay(0)");
   assert.equal(run("aliens.length"), 0);
   assert.equal(run("state"), "play");
-  run("shootPart(2)");
-  assert.equal(run("boss.parts[2].hp === coreHp"), true);
-  run("for (let i = 0; i < 18; i++) shootPart(0)");
-  assert.equal(run("coreExposed()"), false);
-  run("for (let i = 0; i < 18; i++) shootPart(1)");
-  assert.equal(run("coreExposed()"), true);
-  run("for (let i = 0; i < coreHp; i++) shootPart(2)");
+  assert.equal(run("boss.hp"), 186);
+  run("pBullets = [{x: boss.x, y: boss.y, w: 2, h: 10}]; updatePlay(0)");
+  assert.equal(run("boss.hp"), 185);
+  assert.equal(run("special.charge"), 1.5);
+  run("damageBoss(boss.hp); updatePlay(0)");
   assert.equal(run("boss"), null);
   assert.equal(run("state"), "clear");
   assert.equal(run("special.bombs"), 3);
-  assert.ok(run("score >= 1900"));
+  assert.equal(run("score"), 1900 + 1000);
 });
 
-test("boss attacks lock a visible warning position before firing, and bombs cancel the attack", () => {
-  const run = game();
-  run("wave = 5; makeWave(); bannerT = 0; player.inv = 0; boss.attackT = 0; updateBoss(0.01)");
-  assert.ok(run("boss.warning > 1"));
-  assert.equal(run("boss.laserT"), 0);
-  assert.equal(run("boss.lanes.length"), 1);
-  assert.equal(run("boss.lanes[0]"), 240);
-  run("player.x = 30; updateBoss(0.5)");
-  assert.equal(run("boss.lanes[0]"), 240);
-  assert.equal(run("boss.laserT"), 0);
-  run("updateBoss(0.61); updateBoss(0.01)");
-  assert.ok(run("boss.laserT > 0"));
-  assert.equal(run("lives"), 3);
-  run("activateBomb()");
-  assert.equal(run("boss.laserT + boss.warning"), 0);
-  assert.equal(run("boss.parts[0].hp"), 4);
-  assert.equal(run("boss.parts[2].hp"), 28);
-  assert.ok(run("boss.attackT >= 2"));
-});
-
-test("the boss pauses in place while attacking and resumes smoothly without jumping", () => {
+test("shooting a star rewards its return once and doubles shots and lasers for 2.25 seconds", () => {
   const run = game();
   run(`
-    wave = 5; makeWave(); bannerT = 0; player.inv = 1e9;
-    let prev = boss.x, maxStep = 0, stoppedMoves = 0;
-    for (let i = 0; i < 60 * 30; i++) {
-      const attacking = boss.warning > 0 || boss.laserT > 0;
-      updateBoss(1 / 60);
-      const step = Math.abs(boss.x - prev);
-      if (attacking && boss.warning + boss.laserT > 0 && step > 0) stoppedMoves++;
-      maxStep = Math.max(maxStep, step); prev = boss.x;
-    }
+    wave = 5; makeWave(); bannerT = 0; launchStar(boss);
+    const target = { x: boss.star.x, y: boss.star.y, w: 2, h: 10 };
   `);
-  assert.equal(run("stoppedMoves"), 0);
-  assert.ok(run("maxStep < 2"), `boss moved ${run("maxStep")}px in one frame`);
+  assert.ok(run("hitBoss(target, 1)"));
+  assert.ok(!run("hitBoss(target, 1)"));
+  assert.equal(run("boss.stun + score"), 0);
+  run("for (let i = 0; i < 10; i++) updateBoss(0.05)");
+  assert.equal(run("boss.stun"), 2.25);
+  assert.equal(run("boss.star"), null);
+  assert.equal(run("score"), 250);
+  assert.equal(run("special.charge"), 40);
+  assert.equal(run("LUMINA_HP - boss.hp"), 8);
+  run(`
+    const stopped = boss.x;
+    damageBoss(1); player.x = boss.x;
+    special.charge = 100; activateLaser(); updateLaser(0.05);
+  `);
+  assert.equal(run("LUMINA_HP - boss.hp"), 12);
+  run("for (let i = 0; i < 44; i++) updateBoss(0.05)");
+  assert.equal(run("boss.x === stopped"), true);
+  run("updateBoss(0.05); updateBoss(0.05); updateBoss(0.05); damageBoss(1)");
+  assert.equal(run("LUMINA_HP - boss.hp"), 13);
+  assert.ok(run("boss.x !== stopped && Math.abs(boss.x - stopped) < 12"));
+});
+
+test("a laser returns a star without recharging during the beam, a bomb spares returning stars", () => {
+  const run = game();
+  run(`
+    wave = 5; makeWave(); bannerT = 0; launchStar(boss);
+    player.x = boss.star.x; special.charge = 100; activateLaser(); updateLaser(0.02);
+    activateBomb();
+  `);
+  assert.ok(run("boss.star.back"));
+  run("for (let i = 0; i < 10; i++) updateBoss(0.05)");
+  assert.equal(run("special.charge"), 0);
+  assert.equal(run("boss.hp"), 186 - 5 - 8);
+  run("special.bombT = 0; launchStar(boss); activateBomb()");
+  assert.equal(run("boss.star"), null);
+  assert.equal(run("boss.hp"), 186 - 5 - 8 - 5);
+});
+
+test("a returned star can finish the wave, restock a bomb and leave no boss state behind", () => {
+  const run = game();
+  run(`
+    wave = 5; makeWave(); bannerT = 0; boss.hp = 8;
+    launchStar(boss); hitBoss({ ...boss.star, w: 2, h: 5 }, 1);
+    for (let i = 0; i < 40; i++) update(1/60);
+  `);
+  assert.equal(run("state"), "clear");
+  assert.equal(run("score"), 3150);
+  assert.equal(run("special.bombs"), 3);
+  run("update(1.7)");
+  assert.ok(run("wave === 6 && !boss && aliveN === 50 && !eBullets.length"));
+});
+
+test("the first sting locks its warning while Lumina swims and can be cancelled by a bomb", () => {
+  const run = game();
+  run("wave = 5; makeWave(); bannerT = 0; player.inv = 0; boss.attackT = 0; updateBoss(0.01)");
+  assert.equal(run("boss.warning"), 1.05);
+  assert.equal(run("boss.lanes.join()"), "240");
+  run("player.x = 30; updateBoss(0.5)");
+  assert.equal(run("boss.lanes.join()"), "240");
+  assert.ok(run("boss.x > 240 && !boss.stingT"));
+  run("updateBoss(0.61); updateBoss(0.01)");
+  assert.ok(run("boss.stingT > 0"));
+  assert.equal(run("lives"), 3);
+  run("activateBomb()");
+  assert.equal(run("boss.stingT + boss.warning"), 0);
+  assert.equal(run("boss.hp"), 181);
+  assert.equal(run("boss.attackT"), 1.4);
+});
+
+test("at half health Lumina warns of two strikes and leaves a safe gap even near the edges", () => {
+  const run = game();
+  for (const x of [20, 240, 460]) {
+    run(`
+      wave = 5; makeWave(); bannerT = 0; player.inv = 0;
+      player.x = ${x}; damageBoss(boss.hp / 2); warnSting(boss); draw(0);
+    `);
+    assert.equal(run("boss.enraged"), true);
+    assert.equal(run("boss.lanes.length"), 2);
+    assert.ok(run("boss.lanes.every(x => x >= STING_RADIUS && x <= W - STING_RADIUS)"));
+    run("player.x = (boss.lanes[0]+boss.lanes[1])/2; for(let i=0; i<64; i++) updateBoss(1/60)");
+    assert.ok(run("lives === 3 && boss.stingT > 0"));
+  }
+});
+
+test("pressing the right button during left-button fire triggers the laser without interrupting shots", () => {
+  const run = game();
+  run("special.charge = 100");
+  run.event("pointerdown", { button: 0, buttons: 1, clientX: 240 });
+  run.event("pointermove", { button: 2, buttons: 3, clientX: 240 });
+  assert.ok(run("shooting && special.charge === 0 && special.laserT > 0"));
 });
 
 test("boss fights allow five main shots on screen instead of three", () => {
@@ -141,9 +193,9 @@ test("boss fights allow five main shots on screen instead of three", () => {
   assert.equal(run("volley()"), 5);
 });
 
-test("boss laser damages a player in the warned lane and respects shield invulnerability", () => {
+test("a tentacle damages a player in the warned lane and respects shield invulnerability", () => {
   const run = game();
-  run("wave = 5; makeWave(); bannerT = 0; player.inv = 0; active.shield = 1; boss.lanes = [player.x]; boss.laserT = 0.6; updateBoss(0.01)");
+  run("wave = 5; makeWave(); bannerT = 0; player.inv = 0; active.shield = 1; boss.lanes = [player.x]; boss.stingT = 0.34; updateBoss(0.01)");
   assert.equal(run("active.shield"), 0);
   assert.equal(run("lives"), 3);
   run("updateBoss(0.01)");
@@ -257,7 +309,7 @@ test("ten consecutive clears cross both boss encounters and return to formation 
     assert.equal(run("!!boss"), wave % 5 === 0);
     run(`
       bannerT = 0;
-      if (boss) { for (const part of boss.parts) damageBossPart(part, 10000); }
+      if (boss) damageBoss(boss.hp);
       else { for (const a of aliens) killAlien(a, alienRect(a)); }
       freezeT = 0; updatePlay(0); update(1.7);
     `);
@@ -444,39 +496,30 @@ test("formations fire 3-way volleys from wave 16", () => {
 
 test("the wave-clear screen announces each new attack in both languages", () => {
   const run = game();
-  assert.equal(run("Object.keys(WAVE_NEWS).join()"), "6,10,11,15,16,20");
+  assert.equal(run("Object.keys(WAVE_NEWS).join()"), "5,6,10,11,15,16,20");
   for (const code of ["ja", "en"]) {
     assert.equal(run(`Object.values(WAVE_NEWS).every(k => typeof STRINGS.${code}[k] === "string")`), true);
   }
 });
 
-test("bosses add twin lasers at Lv.2, an aimed fan at Lv.3 and faster attacks from Lv.4, while durability stops at Lv.4", () => {
+test("Lumina levels increase split shots, fan width and tempo with bounded difficulty", () => {
   const run = game();
   run(`
-    function bossAt(w) { wave = w; makeWave(); bannerT = 0; player.x = 240; player.inv = 0; }
-    function volleyAt(w) { bossAt(w); eBullets = []; boss.warning = 0.01; updateBoss(0.02); return eBullets; }
+    function bossAt(w) { wave = w; makeWave(); bannerT = 0; player.x = 240; }
+    function splitAt(w) { bossAt(w); launchStar(boss); boss.star.y = 447; updateBoss(0.02); return eBullets.length; }
+    function fanAt(w, phase2) { bossAt(w); if (phase2) damageBoss(boss.hp/2); fireFan(boss); return eBullets.length; }
+    function afterWait(w) { bossAt(w); updateBoss(0.05); return boss.attackT; }
   `);
-  run("bossAt(5); boss.attackN = 1; startBossAttack()");
-  assert.equal(run("boss.lanes.length"), 1, "Lv.1 always fires a single lane");
-  run("bossAt(10); startBossAttack()");
-  assert.equal(run("boss.lanes.length"), 1, "Lv.2 alternates, starting with a single lane");
-  run("startBossAttack()");
-  assert.equal(run("boss.lanes.join()"), "190,290");
-  assert.equal(run("inBossLane(playerRect())"), false, "staying still between twin lanes is safe");
-  run("player.x = 190");
-  assert.equal(run("inBossLane(playerRect())"), true);
-  run("player.x = 30; startBossAttack(); startBossAttack()");
-  assert.equal(run("boss.lanes.every(x => x >= 22)"), true, "twin lanes stay on screen near the edge");
-
-  assert.equal(run("volleyAt(10).length"), 6);
-  assert.equal(run("volleyAt(15).filter(b => b.aimed).length"), 5);
-  assert.equal(run("volleyAt(15).length"), 11);
-
-  assert.ok(run("bossAt(15); bossAttackInterval()") > run("bossAt(20); bossAttackInterval()"));
-  assert.ok(run("bossAt(20); bossAttackInterval()") > run("bossAt(30); bossAttackInterval()"));
-  assert.equal(run("bossAt(20); JSON.stringify(boss.parts.map(p => p.max))"), run("bossAt(40); JSON.stringify(boss.parts.map(p => p.max))"));
-  assert.ok(run("bossAt(15); boss.parts[2].max") < run("bossAt(20); boss.parts[2].max"));
-  assert.match(run("bossAt(15); lang = 'en'; T('bossGuns', boss.level)"), /LV\.3/);
+  assert.equal(run("splitAt(5)"), 3);
+  assert.equal(run("splitAt(10)"), 5);
+  assert.equal(run("fanAt(5, false)"), 5);
+  assert.equal(run("fanAt(5, true)"), 7);
+  assert.equal(run("fanAt(15, false)"), 7);
+  assert.equal(run("fanAt(15, true)"), 9);
+  assert.ok(run("afterWait(15) > afterWait(20) && afterWait(20) > afterWait(30)"));
+  assert.equal(run("afterWait(30)"), run("afterWait(40)"));
+  assert.equal(run("bossAt(20); boss.maxHp"), run("bossAt(40); boss.maxHp"));
+  assert.ok(run("bossAt(15); boss.hp") < run("bossAt(20); boss.hp"));
 });
 
 test("a shield capsule picked up while shielded becomes points", () => {

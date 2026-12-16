@@ -52,7 +52,7 @@
 <p class="nav-group">戦闘の展開を広げる</p><ol>
 <li><a href="specials.html"><span>13</span>合体レーザーとボム</a></li>
 <li><a href="upgrades.html"><span>14</span>ウェーブクリアと次のウェーブ</a></li>
-<li><a href="boss.html"><span>15</span>大型戦艦のボス戦</a></li>
+<li><a href="boss.html"><span>15</span>星喰いクラゲ・ルミナのボス戦</a></li>
 <li><a href="flights.html"><span>16</span>編隊から突入する敵</a></li>
 </ol>
 </div>
@@ -76,7 +76,7 @@
 <ul><li><code>PU_DEFS</code> に表示と効果の定義を追加する。</li><li><code>active</code> に状態を持ち、<code>applyPU()</code> で取得時の値を設定する。</li><li>時間制限があるなら <code>updatePlay()</code> で残り時間を減らす。</li><li>射撃や移動など、実際に効果を使う処理へ反映する。</li><li>HUD・文言・新規ゲーム・ミス・次ウェーブでどう扱うかを決める。</li></ul>
 <p>定義表へ項目を足すだけでは、新しいルールの全体は完成しません。「取得していること」と「それが何を変えるか」は別の処理だからです。既存の <code>wide</code> や <code>beam</code> を入口から出口まで追うと、変更箇所を整理できます。</p>
 <h2 id="section-3">ボス戦の手応えを変えるなら</h2>
-<p><code>makeBoss()</code> の耐久値（砲台 <code>7 + hpLevel * 2</code>、コア <code>20 + hpLevel * 8</code>）と頭打ちのレベル <code>BOSS_HP_LEVEL_MAX</code>、左右に揺れる速さ <code>BOSS_SWAY</code>、ボムが各部位に与えるダメージ <code>BOSS_BOMB_DAMAGE</code>、ボス戦での通常弾の上限（<code>maxB</code> の5）をまとめて見直します。耐久値を上げると倒すまでの時間が延び、ボムの価値も変わります。攻撃の種類は <code>startBossAttack()</code> と <code>fireBossVolley()</code> のレベル条件、間隔は <code>bossAttackInterval()</code>、挟み撃ちの幅は <code>BOSS_TWIN_GAP</code> で変えられます。ボムの後の残り耐久値やボス戦の弾数は数値でテストしているため、期待値も合わせて更新します。</p>
+<p>ルミナの初期体力は <code>LUMINA_HP</code>、ひるみの長さは <code>STUN_TIME</code>、触手の半幅は <code>STING_RADIUS</code> です。ひるみを短くする場合は、星を撃ち返した位置からルミナの正面まで戻り、レーザーを当てる時間が残るか確認しましょう。弾数を変えるときは <code>moveStar()</code> と <code>fireFan()</code>、レベルごとの予告は <code>WAVE_NEWS</code> を見ます。</p>
 <h2 id="section-4">変更を確かめる順番</h2>
 <ol class="flow"><li><strong>1. 小さく変更</strong><small>まず定数や関数を1つ変える</small></li><li><strong>2. ルールを確認</strong><small><code>node --test tests/*.test.cjs</code></small></li><li><strong>3. 画面で確認</strong><small>入力・表示・音・画面端を試す</small></li></ol>
 <p>表示の変更は実際のブラウザで、ルールの変更は再現できるテストで確認します。配布する際にバージョンを上げる場合は、<code>VERSION</code>、README、CHANGELOGの説明も合わせて更新します。</p>

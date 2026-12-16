@@ -9,10 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Lumina, the star-eating jellyfish, replaces the battleship every fifth wave. Shoot the golden star back to stun Lumina for 2.25 seconds and deal double damage with shots and lasers. At half health Lumina gains a second strike lane and a wider fan of bullets.
 - Links to the game from the English game guide and the English source code guide now open `game.html?lang=en`, so the game appears in English whatever the browser language or the saved choice (the saved choice is left alone)
 
 ### Fixed
 
+- Right-clicking while holding the left mouse button to fire now triggers the charged laser.
 - Posting the English game guide on X showed no card image, because X had read the page before it had card tags. The post link now passes `doc/index.en.html?lang=en`, which points to the same page
 
 ## [3.1.0] - 2026-10-09

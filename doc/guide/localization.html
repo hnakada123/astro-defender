@@ -52,7 +52,7 @@
 <p class="nav-group">戦闘の展開を広げる</p><ol>
 <li><a href="specials.html"><span>13</span>合体レーザーとボム</a></li>
 <li><a href="upgrades.html"><span>14</span>ウェーブクリアと次のウェーブ</a></li>
-<li><a href="boss.html"><span>15</span>大型戦艦のボス戦</a></li>
+<li><a href="boss.html"><span>15</span>星喰いクラゲ・ルミナのボス戦</a></li>
 <li><a href="flights.html"><span>16</span>編隊から突入する敵</a></li>
 </ol>
 </div>
@@ -90,9 +90,9 @@
   const v = STRINGS[lang][key];
   return typeof v === &quot;function&quot; ? v(...args) : v;
 }</code></pre></figure>
-<p><code>STRINGS</code> の値は、普通の文字列だけでなく関数にもできます。ゲージや残数、ボスのレベルを埋め込む文言は関数にし、<code>T()</code> が必要な引数を渡します。呼び出し元は文字列か関数かを意識する必要がありません。操作説明の <code>hint</code> は4行分の配列で、<code>applyLang()</code> が改行タグでつないで表示します。</p>
+<p><code>STRINGS</code> の値は、普通の文字列だけでなく関数にもできます。ゲージやボムの残数を埋め込む文言は関数にし、<code>T()</code> が必要な引数を渡します。呼び出し元は文字列か関数かを意識する必要がありません。操作説明の <code>hint</code> は4行分の配列で、<code>applyLang()</code> が改行タグでつないで表示します。</p>
 <h2 id="section-3">切り替えるときに更新するもの</h2>
-<figure class="code-block"><figcaption><span>game.html · L1326–1343</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1326-L1343">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1326–1343"><code>function applyLang(next) {
+<figure class="code-block"><figcaption><span>game.html · L1440–1457</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1440-L1457">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1440–1457"><code>function applyLang(next) {
   if (next &amp;&amp; next !== lang) {
     lang = next;
     try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}

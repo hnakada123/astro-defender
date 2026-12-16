@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTRO DEFENDER • ボス戦 試遊版</title>
+<style>
+* { box-sizing: border-box }
+body {
+  margin: 0; min-height: 100dvh; display: grid; justify-items: center; align-content: center;
+  background: radial-gradient(ellipse at 50% 35%,#181739,#050611 68%,#02030a);
+  color: #cfdbff; font: bold 13px system-ui,sans-serif; user-select: none;
+}
+main { width: min(calc(100vw - 20px),max(280px,calc(75dvh - 114px)),960px); padding: 9px 0 }
+nav,.actions { display: flex; gap: 6px }
+button {
+  appearance: none; font: inherit; border-radius: 5px; background: #13152d; border: 1px solid #37395d;
+  color: #a4b0da; cursor: pointer; min-height: 34px; flex: 1; touch-action: manipulation; padding: 4px;
+}
+#retry { flex: 0 0 24% }
+button:enabled:hover,button:focus-visible { border-color: white; color: white }
+button[aria-pressed="true"] { color: #7df9ff; background: #11283b; border-color: #59cad9 }
+#laserButton { color: #d4bcff; border-color: #9475d8 }
+#bombButton { color: #ffe790; border-color: #a6833c }
+button:disabled { opacity: .55; cursor: default }
+.frame { position: relative; margin: 9px auto; box-shadow: 0 0 0 1px #484a85,0 0 45px #3856ad3b }
+.frame::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(to bottom,transparent 0 2px,#02020a16 2px 3px) }
+canvas { display: block; width: 100%; background: #04050c; touch-action: none; image-rendering: pixelated }
+footer { font-size: 12px; color: #98a5d6; line-height: 1.65; text-align: center; margin-top: 6px }
+@media (max-width: 440px), (max-height: 690px) { body,footer { font-size: 10px } }
+</style>
+<main>
+  <nav aria-label="ボス選択">
+    <button id="newBoss" aria-pressed="true">1　ルミナ</button>
+    <button id="oldBoss" aria-pressed="false">2　大型戦艦</button>
+    <button id="retry">R　再挑戦</button>
+  </nav>
+  <div class="frame"><canvas id="game" width="480" height="640" aria-label="ボス戦 試遊版"></canvas></div>
+  <div class="actions">
+    <button id="laserButton" disabled></button>
+    <button id="bombButton" disabled></button>
+  </div>
+  <footer>← → 移動　スペース長押しで連射　P ポーズ　M 消音<br>マウス移動・左長押しで連射・右クリックでレーザー</footer>
+  <div hidden><button id="langJa"></button><button id="langEn"></button></div>
+</main>
+<!-- game -->
+</html>

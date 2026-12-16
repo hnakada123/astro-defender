@@ -52,7 +52,7 @@
 <p class="nav-group">戦闘の展開を広げる</p><ol>
 <li><a href="specials.html"><span>13</span>合体レーザーとボム</a></li>
 <li><a href="upgrades.html"><span>14</span>ウェーブクリアと次のウェーブ</a></li>
-<li><a href="boss.html"><span>15</span>大型戦艦のボス戦</a></li>
+<li><a href="boss.html"><span>15</span>星喰いクラゲ・ルミナのボス戦</a></li>
 <li><a href="flights.html"><span>16</span>編隊から突入する敵</a></li>
 </ol>
 </div>
@@ -104,7 +104,7 @@ XXXXXXXXX
       &quot;.X......X.&quot;,
     ], [</code></pre></figure>
 <h2 id="section-3">光彩も先に作る</h2>
-<p><code>withGlow()</code> は元画像をぼかした別画像を作ります。ぼかしが端で切れないよう余白 <code>pad</code> を持たせ、描くときにその分だけ位置を戻します。<code>prerender()</code> も同じ考え方で、タイトルやボスの船体など変わりにくい絵を一度だけ描いて使い回します。</p>
+<p><code>withGlow()</code> は元画像をぼかした別画像を作ります。ぼかしが端で切れないよう余白 <code>pad</code> を持たせ、描くときにその分だけ位置を戻します。<code>prerender()</code> も同じ考え方で、タイトルやルミナの傘など変わりにくい絵を一度だけ描いて使い回します。</p>
 <h2 id="section-4">文字もドット絵にする</h2>
 <figure class="code-block"><figcaption><span>game.html · L196–207</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L196-L207">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L196–207"><code>// 文字表: 各行に、同じ高さの点の並びを文字の順に横へ書き並べる。1 文字は 5 列で、文字どうしは空白 1 列で区切る。
 // 上から 7 行目の下がベースライン。g・j・p・q・y の下に伸びる部分だけ 8・9 行目を使う。

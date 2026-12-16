@@ -6,7 +6,7 @@ const html = readFileSync(join(__dirname, "..", "..", "game.html"), "utf8");
 const source = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 // 本番コードを実行し、ブラウザの描画・音声・タイマーだけを置き換える。
-function game() {
+function game(script = source) {
   const noop = () => {};
   const gradient = { addColorStop: noop };
   const ctx = new Proxy({ createLinearGradient: () => gradient, createRadialGradient: () => gradient },
@@ -30,7 +30,7 @@ function game() {
     performance: { now: () => 0 },
     requestAnimationFrame: noop,
   });
-  vm.runInContext(source, context);
+  vm.runInContext(script, context);
   const run = code => vm.runInContext(code, context);
   run.event = (type, event = {}) => {
     for (const fn of listeners.get(type) || []) fn({ preventDefault: noop, repeat: false, target: mainCanvas, button: 0, ...event });

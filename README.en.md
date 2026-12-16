@@ -63,7 +63,7 @@ python3 -m http.server 8000
 ## Rules
 
 - Wipe out the enemy formation to move straight on to the next wave
-- Every 5th wave brings a battleship. Destroy the turrets on both sides, then the central core
+- Every fifth wave brings Lumina, the star-eating jellyfish. Shoot the golden star back for a chance to deal double damage
 - Enemy bullets and diving enemies cost you a life. It is game over at 0 lives, or if the formation reaches the ground
 - Shoot the bonus saucer that crosses the top of the screen for 50–300 points
 - The green barriers block enemy bullets and erode with every hit. Your own shots pass straight through them
@@ -96,15 +96,14 @@ python3 -m http.server 8000
   and it works with no linked cannons at all. While it fires, the recoil slows your ship
   to 70px per second. Firing it does not consume your cannons,
   and kills made by the laser do not recharge the gauge
-- **Battleship boss fights** — turrets on either side protect the central core.
-  Alongside their spread shots, the boss fires a laser that telegraphs its impact point
-  1.1 seconds ahead with a red zone. The marked spot is fixed, so you can step out of it to dodge,
-  and the boss holds still while it telegraphs and fires. During boss fights you can have five
-  main shots on screen instead of three. Beating the boss restocks one bomb.
-  Each battleship is one level higher than the last (wave 5 is Lv.1, wave 10 is Lv.2, and so on)
-  - Lv.2: every other attack boxes you in with two lasers, one on each side. Hold still to stay between them
-  - Lv.3: when it fires, the center of the hull also sends an aimed fan of five shots
-  - Lv.4 and up: attacks come faster (up to Lv.6). Durability stops growing at Lv.4
+- **Lumina, the star-eating jellyfish** — Dodge the red tentacle lanes. Hit the golden star with a shot or the link laser to send it back.
+  When it reaches Lumina, it deals 8 damage, awards 250 points and adds 40 points to the laser gauge unless the laser is firing.
+  Lumina is stunned for 2.25 seconds and takes double damage from shots and the laser.
+  A missed star splits into three bullets above the barriers. At half health Lumina turns red, strikes with two tentacles and fires seven shots per fan instead of five.
+  Boss waves allow five main shots on screen. Defeating Lumina restores one bomb.
+  - From wave 10 (Lv.2), a missed star splits into five bullets.
+  - From wave 15 (Lv.3), each fan gains two more shots.
+  - Health stops growing at wave 20 (Lv.4). The gaps between attacks shorten from Lv.4 to Lv.6.
 - **Diving enemies** — from wave 2 on, enemies telegraph and then dive, zigzag, or sweep in
   from the side. Any that get past you rejoin the formation, and the wave continues until they are destroyed
 - **New attacks in later waves** — red shots aimed at your ship join in from wave 6,
@@ -112,8 +111,8 @@ python3 -m http.server 8000
   Enemy fire rate and the cap on enemy bullets keep rising until around wave 30 (the formation's base speed
   stops growing at wave 13). The wave-clear screen announces each new attack just before it starts
 - **Emergency bomb** — you start with 2, up to a maximum of 3. It erases every enemy bullet on
-  screen and destroys enemies within 240px of your ship. It also damages every boss part and
-  interrupts the boss's telegraphed or firing laser. You are invincible for 1.6 seconds afterwards.
+  screen and destroys enemies within 240px of your ship. It deals 5 damage to Lumina, cancels tentacle attacks and clears falling stars.
+  Stars you have already returned stay in flight. You are invincible for 1.6 seconds afterwards.
   It leaves the barriers intact, and a miss does not restock it
 
 ## Source code guide
