@@ -51,7 +51,6 @@ pre { margin: 0; padding: 16px 20px; overflow-x: auto; font-size: 14.5px; line-h
 pre code { overflow-wrap: normal; }
 button, input, textarea { font: inherit; }
 button { cursor: pointer; }
-[hidden] { display: none !important; }
 .skip-link { position: fixed; left: 1rem; top: -120px; padding: .6rem 1rem; background: var(--yellow); color: #161200; font-weight: 700; border-radius: 6px; z-index: 20; }
 .skip-link:focus { top: .6rem; }
 
@@ -206,7 +205,7 @@ main > .section:last-child { padding-bottom: 112px; }
 .article h2::before { content: ""; flex: none; width: 10px; height: 10px; margin-top: .6em; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
 .article h3 { margin-top: 32px; }
 .article p, .article li { overflow-wrap: anywhere; }
-.article > p, .article > ul, .article > ol:not(.flow) { max-width: 40em; color: #dfe4f5; line-height: 2.05; }
+.article > p, .article > ul { max-width: 40em; color: #dfe4f5; line-height: 2.05; }
 .article > p { margin: 0 0 1.4em; }
 .article li::marker { color: var(--pink); }
 .code-block { background: #04050c; border: 1px solid #222a5c; border-radius: 10px; margin: 24px 0 28px; overflow: hidden; }

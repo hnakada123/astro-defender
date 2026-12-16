@@ -6,7 +6,7 @@
 <title>ASTRO DEFENDER Source Code Guide</title>
 <meta name="description" content="A beginner-friendly, chapter-by-chapter walkthrough of the game.html behind ASTRO DEFENDER, a neon arcade shooter that runs in the browser.">
 <meta name="color-scheme" content="dark">
-<link rel="stylesheet" href="guide.css?v=20261010-1">
+<link rel="stylesheet" href="guide.css?v=20261216-1">
 <style>
 /* All 23 chapters share one page, so the contents stay in view while you scroll,
    and the notes, code, diagrams and labs below follow the white cards of guide.css. */
@@ -36,7 +36,7 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 .45em; border: 1px sol
 /* ---------- notes ---------- */
 .box, .tbl-wrap { background: var(--card); color: var(--card-text); border-radius: 12px; box-shadow: var(--card-shadow); }
 .box { margin: 32px 0; padding: 20px 24px; }
-.box p, .box li { line-height: 1.85; }
+.box p { line-height: 1.85; }
 .box > :last-child { margin-bottom: 0; }
 :is(.box, .tbl-wrap, .lab) :is(strong, th) { color: var(--card-ink); }
 :is(.box, .tbl-wrap) a { color: var(--card-link); }
@@ -589,7 +589,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 <span class="ln">304</span>  <span class="t-k">let</span> n = <span class="t-n">0</span>;
 <span class="ln">305</span>  <span class="t-k">for</span> (<span class="t-k">const</span> ch <span class="t-k">of</span> s) {
 <span class="ln">306</span>    <span class="t-k">if</span> (!<span class="t-u">GLYPHS</span>.<span class="t-f">has</span>(ch)) {
-<span class="ln">307</span>      g.font = <span class="t-s">`${o.weight || 700} ${size}px ${SYSTEM_FONT}`</span>;
+<span class="ln">307</span>      g.font = <span class="t-s">`700 ${size}px ${SYSTEM_FONT}`</span>;
 <span class="ln">308</span>      g.textAlign = align;
 <span class="ln">309</span>      g.textBaseline = <span class="t-s">"alphabetic"</span>;
 <span class="ln">310</span>      g.<span class="t-f">fillText</span>(s, x, y);
@@ -811,11 +811,11 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 <span class="ln">718</span><span class="t-k">function</span> <span class="t-f">paintTitleLogo</span>(g, glow) {
 <span class="ln">719</span>  <span class="t-k">const</span> y = -<span class="t-u">TITLE_LOGO_Y</span>;
 <span class="ln">720</span>  <span class="t-k">if</span> (glow) { g.shadowColor = <span class="t-s">"#7df9ff"</span>; g.shadowBlur = <span class="t-n">20</span>; }
-<span class="ln">721</span>  <span class="t-f">drawTextOn</span>(g, <span class="t-s">"ASTRO"</span>, W / <span class="t-n">2</span> + <span class="t-n">3</span>, <span class="t-n">149</span> + y, { size: <span class="t-n">54</span>, color: <span class="t-s">"#ff2e88"</span>, weight: <span class="t-n">900</span>, spacing: <span class="t-n">8</span> });
-<span class="ln">722</span>  <span class="t-f">drawTextOn</span>(g, <span class="t-s">"ASTRO"</span>, W / <span class="t-n">2</span>, <span class="t-n">146</span> + y, { size: <span class="t-n">54</span>, color: <span class="t-s">"#7df9ff"</span>, weight: <span class="t-n">900</span>, spacing: <span class="t-n">8</span> });
+<span class="ln">721</span>  <span class="t-f">drawTextOn</span>(g, <span class="t-s">"ASTRO"</span>, W / <span class="t-n">2</span> + <span class="t-n">3</span>, <span class="t-n">149</span> + y, { size: <span class="t-n">54</span>, color: <span class="t-s">"#ff2e88"</span>, spacing: <span class="t-n">8</span> });
+<span class="ln">722</span>  <span class="t-f">drawTextOn</span>(g, <span class="t-s">"ASTRO"</span>, W / <span class="t-n">2</span>, <span class="t-n">146</span> + y, { size: <span class="t-n">54</span>, color: <span class="t-s">"#7df9ff"</span>, spacing: <span class="t-n">8</span> });
 <span class="ln">723</span>  <span class="t-k">if</span> (glow) g.shadowColor = <span class="t-s">"#ff2e88"</span>;
-<span class="ln">724</span>  <span class="t-f">drawTextOn</span>(g, <span class="t-s">"DEFENDER"</span>, W / <span class="t-n">2</span> + <span class="t-n">2</span>, <span class="t-n">194</span> + y, { size: <span class="t-n">31</span>, color: <span class="t-s">"#7df9ff"</span>, weight: <span class="t-n">900</span>, spacing: <span class="t-n">8</span> });
-<span class="ln">725</span>  <span class="t-f">drawTextOn</span>(g, <span class="t-s">"DEFENDER"</span>, W / <span class="t-n">2</span>, <span class="t-n">192</span> + y, { size: <span class="t-n">31</span>, color: <span class="t-s">"#ffffff"</span>, weight: <span class="t-n">900</span>, spacing: <span class="t-n">8</span> });
+<span class="ln">724</span>  <span class="t-f">drawTextOn</span>(g, <span class="t-s">"DEFENDER"</span>, W / <span class="t-n">2</span> + <span class="t-n">2</span>, <span class="t-n">194</span> + y, { size: <span class="t-n">31</span>, color: <span class="t-s">"#7df9ff"</span>, spacing: <span class="t-n">8</span> });
+<span class="ln">725</span>  <span class="t-f">drawTextOn</span>(g, <span class="t-s">"DEFENDER"</span>, W / <span class="t-n">2</span>, <span class="t-n">192</span> + y, { size: <span class="t-n">31</span>, color: <span class="t-s">"#ffffff"</span>, spacing: <span class="t-n">8</span> });
 <span class="ln">726</span>}
 <span class="ln">727</span><span class="t-k">const</span> <span class="t-u">TITLE_GLOW</span> = <span class="t-f">prerender</span>(W, <span class="t-n">160</span>, g =&gt; <span class="t-f">paintTitleLogo</span>(g, <span class="t-k">true</span>));
 <span class="ln">728</span><span class="t-k">const</span> <span class="t-u">TITLE_TEXT</span> = <span class="t-f">prerender</span>(W, <span class="t-n">160</span>, g =&gt; {
@@ -1016,8 +1016,8 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 <span class="ln">892</span><span class="t-k">const</span> <span class="t-u">ACE_THRESHOLDS</span> = [<span class="t-u">TOTAL</span>, <span class="t-n">36</span>, <span class="t-n">22</span>]; <span class="t-c">// 残りの敵数がこの数以下になったら次の小隊が発進</span>
 <span class="ln">893</span><span class="t-k">const</span> <span class="t-u">ACE_BONUS</span> = <span class="t-n">100</span>, <span class="t-u">ACE_SWEEP</span> = <span class="t-n">700</span>;</code></pre></div>
   <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L950–951</span><span class="ttl">the alien array and the formation’s shared state</span></div><pre><code><span class="ln">950</span><span class="t-k">let</span> aliens = [], aliveN = <span class="t-n">0</span>;
-<span class="ln">951</span><span class="t-k">let</span> form = <span class="t-f">createFormation</span>(wave);</code></pre></div>
-  <p>Each alien stores a row, column, vertical offset <code>dy</code>, type and alive flag. Its position is the formation’s top-left corner <code>form.ox, form.oy</code>
+<span class="ln">951</span><span class="t-k">let</span> form;</code></pre></div>
+  <p>At the start of each wave, <code>makeWave()</code> assigns a new formation to <code>form</code>. Each alien stores a row, column, vertical offset <code>dy</code>, type and alive flag. Its position is the formation’s top-left corner <code>form.ox, form.oy</code>
     plus column × 36 pixels and row × 30 pixels, with the column offset added to y. On wave 1 the middle two columns sit 56 pixels below the outer ones, making a V. During the first 0.62 seconds, <code>formationY()</code> gives both the renderer and the collision code the same moving origin.</p>
 
   <div class="diagram"><svg viewBox="0 0 700 250" width="700" height="250" role="img" aria-label="How an alien’s position is computed">
@@ -1849,11 +1849,11 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
   <h2><span class="num">CHAPTER 12</span> Power-ups — capsules and durations</h2>
   <p class="tagline">Four capsule types: how they are defined, how they fall, how they are picked up, and how they expire.</p>
 
-  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L922–928</span><span class="ttl">the capsule table; dur is the duration in seconds (0 = no time limit)</span></div><pre><code><span class="ln">922</span><span class="t-k">const</span> <span class="t-u">PU_DEFS</span> = {
+  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L922–928</span><span class="ttl">Only timed power-ups use dur (seconds)</span></div><pre><code><span class="ln">922</span><span class="t-k">const</span> <span class="t-u">PU_DEFS</span> = {
 <span class="ln">923</span>  wide: { label: <span class="t-s">"W"</span>, color: <span class="t-s">"#61e8ff"</span>, dur: <span class="t-n">8</span>, name: <span class="t-s">"3-WAY!"</span> },
 <span class="ln">924</span>  rapid: { label: <span class="t-s">"R"</span>, color: <span class="t-s">"#ffe066"</span>, dur: <span class="t-n">8</span>, name: <span class="t-s">"RAPID!"</span> },
-<span class="ln">925</span>  shield: { label: <span class="t-s">"S"</span>, color: <span class="t-s">"#7dff7a"</span>, dur: <span class="t-n">0</span>, name: <span class="t-s">"SHIELD!"</span> },
-<span class="ln">926</span>  beam: { label: <span class="t-s">"B"</span>, color: <span class="t-u">BEAM_COLOR</span>, dur: <span class="t-n">0</span>, name: <span class="t-s">"BEAM LINK"</span>, max: <span class="t-u">BEAM_OFFSETS</span>.length },
+<span class="ln">925</span>  shield: { label: <span class="t-s">"S"</span>, color: <span class="t-s">"#7dff7a"</span>, name: <span class="t-s">"SHIELD!"</span> },
+<span class="ln">926</span>  beam: { label: <span class="t-s">"B"</span>, color: <span class="t-u">BEAM_COLOR</span>, name: <span class="t-s">"BEAM LINK"</span>, max: <span class="t-u">BEAM_OFFSETS</span>.length },
 <span class="ln">927</span>};
 <span class="ln">928</span><span class="t-k">for</span> (<span class="t-k">const</span> k <span class="t-k">in</span> <span class="t-u">PU_DEFS</span>) <span class="t-u">PU_DEFS</span>[k].glowImg = <span class="t-f">glowDot</span>(<span class="t-u">PU_DEFS</span>[k].color, <span class="t-n">14</span>);</code></pre></div>
   <div class="tbl-wrap"><table>
@@ -1953,7 +1953,8 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
   <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L959–962</span><span class="ttl">state for the specials</span></div><pre><code><span class="ln">959</span><span class="t-k">function</span> <span class="t-f">newSpecial</span>() {
 <span class="ln">960</span>  <span class="t-k">return</span> { charge: <span class="t-n">0</span>, laserT: <span class="t-n">0</span>, laserW: <span class="t-n">0</span>, laserDps: <span class="t-n">0</span>, bombs: <span class="t-n">2</span>, bombT: <span class="t-n">0</span> };
 <span class="ln">961</span>}
-<span class="ln">962</span><span class="t-k">let</span> active = <span class="t-f">newEquipment</span>(), special = <span class="t-f">newSpecial</span>();</code></pre></div>
+<span class="ln">962</span><span class="t-k">let</span> active, special = <span class="t-f">newSpecial</span>();</code></pre></div>
+  <p>The title screen needs <code>special</code> to display the laser and bomb buttons. <code>startGame()</code> sets up <code>active</code> and resets <code>special</code> for each new game.</p>
   <ul>
     <li><code>charge</code> — the laser gauge (0–100)</li>
     <li><code>laserT</code> — seconds of laser left; the beam exists while this is above zero</li>
@@ -2018,7 +2019,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 <span class="ln">910</span><span class="t-c">// ルミナがひるんだときに照射すると、移動する相手を追う必要がない。</span>
 <span class="ln">911</span><span class="t-k">const</span> <span class="t-u">LASER_MOVE</span> = <span class="t-n">70</span>;</code></pre></div>
   <p>At 70 pixels per second the ship covers about 84 pixels during the 1.2-second beam — two or three columns of the formation. Lumina can swim faster, so stun her before firing. The slowdown itself is applied in <code>updatePlayer</code> (<a href="#s08">chapter 08</a>).</p>
-  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L2738–2753</span></div><pre><code><span class="ln">2738</span><span class="t-k">function</span> <span class="t-f">drawSpecials</span>(t) {
+  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L2738–2753</span></div><pre><code><span class="ln">2738</span><span class="t-k">function</span> <span class="t-f">drawSpecials</span>() {
 <span class="ln">2739</span>  <span class="t-k">if</span> (special.bombT &gt; <span class="t-n">0</span>) {
 <span class="ln">2740</span>    ctx.fillStyle = <span class="t-s">`rgba(255,224,102,${special.bombT * 0.22})`</span>;
 <span class="ln">2741</span>    ctx.<span class="t-f">fillRect</span>(<span class="t-n">0</span>, <span class="t-n">58</span>, W, <span class="t-u">GROUND_Y</span> - <span class="t-n">58</span>);
@@ -2187,7 +2188,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 <span class="ln">2981</span>      <span class="t-k">const</span> bonus = <span class="t-f">aceBonus</span>(form.aceHits);
 <span class="ln">2982</span>      <span class="t-f">drawText</span>(<span class="t-s">`ACE ${form.aceHits}/${ACE_THRESHOLDS.length}   ${bonus} PTS`</span>, <span class="t-u">W</span> / <span class="t-n">2</span>, <span class="t-n">242</span>, { size: <span class="t-n">16</span>, color: <span class="t-u">GOLD</span> });
 <span class="ln">2983</span>    }
-<span class="ln">2984</span>    <span class="t-f">drawLabel</span>(<span class="t-s">"WAVE CLEAR!"</span>, W / <span class="t-n">2</span>, <span class="t-n">290</span>, { size: <span class="t-n">30</span>, color: <span class="t-s">"#7dff7a"</span>, weight: <span class="t-n">900</span> });
+<span class="ln">2984</span>    <span class="t-f">drawLabel</span>(<span class="t-s">"WAVE CLEAR!"</span>, W / <span class="t-n">2</span>, <span class="t-n">290</span>, { size: <span class="t-n">30</span>, color: <span class="t-s">"#7dff7a"</span> });
 <span class="ln">2985</span>    <span class="t-k">if</span> (perfectBonus &gt; <span class="t-n">0</span>) {
 <span class="ln">2986</span>      <span class="t-f">drawText</span>(<span class="t-s">`PERFECT! +${perfectBonus}`</span>, W / <span class="t-n">2</span>, <span class="t-n">326</span>, { size: <span class="t-n">17</span>, color: <span class="t-s">"#ffe066"</span> });
 <span class="ln">2987</span>    }
@@ -2278,30 +2279,31 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 <span class="ln">1349</span>  <span class="t-f">beep</span>({ f0: <span class="t-n">550</span>, f1: <span class="t-n">1500</span>, dur: <span class="t-n">0.23</span>, type: <span class="t-s">"triangle"</span>, vol: <span class="t-n">0.24</span> });
 <span class="ln">1350</span>  <span class="t-k">return</span> <span class="t-k">true</span>;
 <span class="ln">1351</span>}</code></pre></div>
-  <p>In <code>moveStar()</code>, <code>u</code> increases from 0 to 1 over 0.46 seconds. The star moves from the saved position to Lumina’s current position. Subtracting a sine wave from its y coordinate makes it arc upwards.</p>
+  <p>While the star falls, <code>moveStar()</code> saves its previous position in <code>previousRect</code> to detect collisions between frames. Once the star turns back, it can no longer be hit, so the game stops recording its position.</p>
+  <p>On the return trip, <code>u</code> increases from 0 to 1 over 0.46 seconds. The star moves from the saved position to Lumina’s current position. Subtracting a sine wave from its y coordinate makes it arc upwards.</p>
   <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L1365–1398</span></div><pre><code><span class="ln">1365</span><span class="t-k">function</span> <span class="t-f">moveStar</span>(b, dt) {
 <span class="ln">1366</span>  <span class="t-k">const</span> s = b.star;
-<span class="ln">1367</span>  s.previousRect = { x: s.x - <span class="t-n">18</span>, y: s.y - <span class="t-n">18</span> };
-<span class="ln">1368</span>  s.age += dt;
-<span class="ln">1369</span>  <span class="t-k">if</span> (s.back) {
-<span class="ln">1370</span>    <span class="t-k">const</span> u = Math.<span class="t-f">min</span>(<span class="t-n">1</span>, s.age / <span class="t-n">0.46</span>);
-<span class="ln">1371</span>    s.x = s.fromX + (b.x - s.fromX) * u;
-<span class="ln">1372</span>    s.y = s.fromY + (b.y - s.fromY) * u - Math.<span class="t-f">sin</span>(Math.<span class="t-u">PI</span> * u) * <span class="t-n">33</span>;
-<span class="ln">1373</span>    <span class="t-k">if</span> (u &lt; <span class="t-n">1</span>) <span class="t-k">return</span>;
-<span class="ln">1374</span>    b.star = <span class="t-k">null</span>;
-<span class="ln">1375</span>    b.warning = b.stingT = <span class="t-n">0</span>;
-<span class="ln">1376</span>    b.stun = <span class="t-u">STUN_TIME</span>;
-<span class="ln">1377</span>    b.attackT = <span class="t-n">0.4</span>;
-<span class="ln">1378</span>    b.next = <span class="t-s">"sting"</span>; b.afterSting = <span class="t-s">"fan"</span>;
-<span class="ln">1379</span>    <span class="t-f">spawnRing</span>(b.x, b.y, <span class="t-u">GOLD</span>, <span class="t-n">240</span>, <span class="t-n">0.5</span>);
-<span class="ln">1380</span>    <span class="t-f">spawnBurst</span>(b.x, b.y, <span class="t-u">GOLD</span>, <span class="t-n">30</span>);
-<span class="ln">1381</span>    shake = <span class="t-n">0.28</span>;
-<span class="ln">1382</span>    freezeT = <span class="t-n">0.055</span>;
-<span class="ln">1383</span>    <span class="t-f">addScore</span>(<span class="t-n">250</span>);
-<span class="ln">1384</span>    <span class="t-f">gainCharge</span>(<span class="t-n">40</span>);
-<span class="ln">1385</span>    sfx.<span class="t-f">tier</span>(<span class="t-n">5</span>);
-<span class="ln">1386</span>    <span class="t-f">damageBoss</span>(<span class="t-n">8</span>, <span class="t-s">"counter"</span>);
-<span class="ln">1387</span>  } <span class="t-k">else</span> {
+<span class="ln">1367</span>  s.age += dt;
+<span class="ln">1368</span>  <span class="t-k">if</span> (s.back) {
+<span class="ln">1369</span>    <span class="t-k">const</span> u = Math.<span class="t-f">min</span>(<span class="t-n">1</span>, s.age / <span class="t-n">0.46</span>);
+<span class="ln">1370</span>    s.x = s.fromX + (b.x - s.fromX) * u;
+<span class="ln">1371</span>    s.y = s.fromY + (b.y - s.fromY) * u - Math.<span class="t-f">sin</span>(Math.<span class="t-u">PI</span> * u) * <span class="t-n">33</span>;
+<span class="ln">1372</span>    <span class="t-k">if</span> (u &lt; <span class="t-n">1</span>) <span class="t-k">return</span>;
+<span class="ln">1373</span>    b.star = <span class="t-k">null</span>;
+<span class="ln">1374</span>    b.warning = b.stingT = <span class="t-n">0</span>;
+<span class="ln">1375</span>    b.stun = <span class="t-u">STUN_TIME</span>;
+<span class="ln">1376</span>    b.attackT = <span class="t-n">0.4</span>;
+<span class="ln">1377</span>    b.next = <span class="t-s">"sting"</span>; b.afterSting = <span class="t-s">"fan"</span>;
+<span class="ln">1378</span>    <span class="t-f">spawnRing</span>(b.x, b.y, <span class="t-u">GOLD</span>, <span class="t-n">240</span>, <span class="t-n">0.5</span>);
+<span class="ln">1379</span>    <span class="t-f">spawnBurst</span>(b.x, b.y, <span class="t-u">GOLD</span>, <span class="t-n">30</span>);
+<span class="ln">1380</span>    shake = <span class="t-n">0.28</span>;
+<span class="ln">1381</span>    freezeT = <span class="t-n">0.055</span>;
+<span class="ln">1382</span>    <span class="t-f">addScore</span>(<span class="t-n">250</span>);
+<span class="ln">1383</span>    <span class="t-f">gainCharge</span>(<span class="t-n">40</span>);
+<span class="ln">1384</span>    sfx.<span class="t-f">tier</span>(<span class="t-n">5</span>);
+<span class="ln">1385</span>    <span class="t-f">damageBoss</span>(<span class="t-n">8</span>, <span class="t-s">"counter"</span>);
+<span class="ln">1386</span>  } <span class="t-k">else</span> {
+<span class="ln">1387</span>    s.previousRect = { x: s.x - <span class="t-n">18</span>, y: s.y - <span class="t-n">18</span> };
 <span class="ln">1388</span>    s.x = s.home + s.side * <span class="t-n">64</span> * Math.<span class="t-f">sin</span>(Math.<span class="t-f">min</span>(s.age, <span class="t-n">1.5</span>) * Math.<span class="t-u">PI</span> / <span class="t-n">3</span>);
 <span class="ln">1389</span>    s.y += (b.enraged ? <span class="t-n">146</span> : <span class="t-n">128</span>) * dt;
 <span class="ln">1390</span>    <span class="t-k">if</span> (s.y &lt; <span class="t-n">448</span>) <span class="t-k">return</span>;
@@ -2966,7 +2968,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 <!-- ===================================================== 20 -->
 <section class="sec" id="s20">
   <h2><span class="num">CHAPTER 20</span> Tests — checking the game without a browser</h2>
-  <p class="tagline">The tests/ folder holds 78 automated tests for gameplay and the guides. They use only Node.js.</p>
+  <p class="tagline">The tests in <code>tests/</code> check gameplay and the guides using only Node.js.</p>
 
   <h3>Running the production code in Node</h3>
   <div class="code"><div class="code-head"><span class="file">tests/helpers/game.cjs</span><span class="lines">L5–6</span><span class="ttl">pull just the &lt;script&gt; body out of game.html</span></div><pre><code><span class="ln">5</span><span class="t-k">const</span> html = <span class="t-f">readFileSync</span>(<span class="t-f">join</span>(__dirname, <span class="t-s">".."</span>, <span class="t-s">".."</span>, <span class="t-s">"game.html"</span>), <span class="t-s">"utf8"</span>);
@@ -2983,7 +2985,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 <span class="ln">52</span>  vm.<span class="t-f">runInContext</span>(script, context);</code></pre></div>
   <p>Node.js has no <code>document</code>, no <code>canvas</code> and no <code>AudioContext</code>. So the helper builds fakes full of “do nothing” functions and runs the game code inside that world with <code>vm.runInContext</code>.
     Drawing and sound become no-ops, but <strong>every rule calculation is the real thing</strong>.</p>
-  <p>After loading, the helper calls <code>startGame()</code> and sets the enemy-fire, saucer and flight timers to <code>Infinity</code>, so nothing random interrupts a test.
+  <p>Use <code>loadPage()</code> to test the title screen. For gameplay tests, <code>game()</code> calls <code>startGame()</code> and sets the enemy-fire, saucer and flight timers to <code>Infinity</code>, so nothing random interrupts a test.
     It also defines <code>collectBeam(times = 1)</code>, which drops a B capsule right on the ship and runs <code>updatePlay(0)</code> once per capsule: <code>collectBeam(4)</code> links all four cannons.</p>
   <div class="box point"><span class="lbl"><span class="kind">KEY IDEA</span>Reusable test setups</span>
     <p>Use <code>run.wave(n)</code> to prepare a wave, <code>run.keep(n)</code> to leave the first n aliens alive and <code>run.advance(frames, fps)</code> to simulate a fixed frame rate. <code>run.event</code> dispatches events to the selected element and its listeners.</p></div>
@@ -3012,10 +3014,10 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 <div class="code code-plain"><div class="code-head"><span class="file"></span><span class="ttl">in a terminal</span></div><pre><code>node --test tests/*.test.cjs
 
 # ✔ kills fill a capped laser gauge; ... (abridged)
-# ℹ tests 82
-# ℹ pass 82
+# ℹ tests 84
+# ℹ pass 84
 # ℹ fail 0</code></pre></div>
-  <p>The 82 tests use <code>node:test</code>. The original suites cover formations (9), linked cannons (9) and arcade features (39). <code>tests/combat-and-input.test.cjs</code> adds 19 tests for moving collisions, simultaneous kills, input and saved records. <code>tests/rendering.test.cjs</code> checks nebula placement and label reuse in 4 tests. <code>tests/guide.test.cjs</code> adds 2 checks for bookmarks and the numbered code excerpts in both languages.</p>
+  <p>The 84 tests use <code>node:test</code>. The original suites cover formations (9), linked cannons (9) and arcade features (39). <code>tests/combat-and-input.test.cjs</code> adds 20 tests for moving collisions, simultaneous kills, input and saved records. <code>tests/rendering.test.cjs</code> checks the initial title screen, nebula placement and label reuse in 5 tests. <code>tests/guide.test.cjs</code> adds 2 checks for bookmarks and the numbered code excerpts in both languages.</p>
 </section>
 
 <!-- ===================================================== 21 -->
@@ -3170,7 +3172,7 @@ sfx.<span class="t-f">levelUp</span>();</code></pre></div>
 <script>
 (() => {
 "use strict";
-const $ = (s, r = document) => r.querySelector(s);
+const $ = s => document.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* ---------- the same sprite functions as the game ---------- */
@@ -3355,7 +3357,6 @@ function whenVisible(el, onChange) {
     applyAlive();
   };
   const update = dt => {
-    if (aliveN === 0) return;
     form.ox += form.dir * formSpeed() * dt;
     let min = Infinity, max = -Infinity;
     for (const a of aliens) { if (!a.alive) continue; const r = rect(a); min = Math.min(min, r.x); max = Math.max(max, r.x + r.w); }
@@ -3377,7 +3378,8 @@ function whenVisible(el, onChange) {
     for (const a of aliens) { if (!a.alive) continue; const r = rect(a); g.drawImage(TYPES[a.type].img[form.anim], r.x, r.y); }
     if (stepFlash > 0) { g.fillStyle = "#ffe066"; g.font = "700 11px ui-monospace, monospace"; g.textAlign = "left"; g.fillText("♪ step", 8, 16); }
   };
-  slider.addEventListener("input", applyAlive); waveSel.addEventListener("change", () => {}); $("#fl-reset").addEventListener("click", reset);
+  slider.addEventListener("input", applyAlive);
+  $("#fl-reset").addEventListener("click", reset);
   reset();
   let visible = false, last = performance.now();
   const frame = now => { const dt = Math.min((now - last) / 1000, 0.05); last = now; if (visible) { update(dt); draw(); } requestAnimationFrame(frame); };
@@ -3433,9 +3435,8 @@ function whenVisible(el, onChange) {
   };
   const draw = () => {
     g.fillStyle = "#04050c"; g.fillRect(0, 0, cv.width, cv.height);
-    let left = 0, total = 0;
+    let left = 0;
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      total++;
       if (!b.g[r][c]) continue;
       left++;
       g.fillStyle = (r + c) % 2 ? "#2fd47e" : "#3ef08c";

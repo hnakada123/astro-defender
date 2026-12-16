@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <title>星喰いクラゲ・ルミナのボス戦 | ASTRO DEFENDER ソースコード解説</title>
   <meta name="description" content="金の星を撃ち返す仕組み、ひるみ中のダメージ、触手の予告と第2形態を実装します。">
-  <link rel="stylesheet" href="../guide.css?v=20261010-1">
+  <link rel="stylesheet" href="../guide.css?v=20261216-1">
   <script src="../guide.js?v=20261010-1" defer></script>
   <link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" href="../../assets/icons/favicon-32.png" sizes="32x32">
@@ -97,10 +97,10 @@
   beep({ f0: 550, f1: 1500, dur: 0.23, type: &quot;triangle&quot;, vol: 0.24 });
   return true;
 }</code></pre></figure>
-<p><code>moveStar()</code> は経過時間を0.46秒で割って進み具合 <code>u</code> を求めます。0で撃ち返した位置、1で移動中のルミナに到達します。途中で y 座標から正弦波を引くと、少し上にふくらむ弧を描きます。</p>
+<p>落下中は、弾との衝突を調べるため、移動前の星の位置を <code>previousRect</code> に記録します。撃ち返した後はこの記録を止めます。</p>
+<p><code>moveStar()</code> は撃ち返してからの経過時間を0.46秒で割って進み具合 <code>u</code> を求めます。0で撃ち返した位置、1で移動中のルミナに到達します。途中で y 座標から正弦波を引くと、少し上にふくらむ弧を描きます。</p>
 <figure class="code-block"><figcaption><span>game.html · L1365–1398</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1365-L1398">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1365–1398"><code>function moveStar(b, dt) {
   const s = b.star;
-  s.previousRect = { x: s.x - 18, y: s.y - 18 };
   s.age += dt;
   if (s.back) {
     const u = Math.min(1, s.age / 0.46);
@@ -121,6 +121,7 @@
     sfx.tier(5);
     damageBoss(8, &quot;counter&quot;);
   } else {
+    s.previousRect = { x: s.x - 18, y: s.y - 18 };
     s.x = s.home + s.side * 64 * Math.sin(Math.min(s.age, 1.5) * Math.PI / 3);
     s.y += (b.enraged ? 146 : 128) * dt;
     if (s.y &lt; 448) return;

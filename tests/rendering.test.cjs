@@ -1,6 +1,20 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { game } = require("./helpers/game.cjs");
+const { game, loadPage } = require("./helpers/game.cjs");
+
+test("the title screen draws and switches languages before the first game starts", () => {
+  const run = loadPage();
+  run("draw(0)");
+  run.event("click", { target: "langEn" });
+  run("update(5); draw(5)");
+  assert.ok(run('state === "title" && laserButton.disabled && bombButton.disabled'));
+  assert.equal(run("bombButton.textContent"), "X BOMB ×2");
+
+  run.event("keydown", { key: " " });
+  run("update(1 / 60); draw(5.1)");
+  assert.ok(run('state === "play" && form.pattern === patternFor(1) && aliveN === TOTAL'));
+  assert.ok(run("active.beam === 0 && nextLife === FIRST_LIFE && Number.isFinite(saucerT)"));
+});
 
 test("nebula images land on whole pixels and reuse the sky between refreshes", () => {
   const run = game();

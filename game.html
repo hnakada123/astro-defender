@@ -304,7 +304,7 @@ function drawTextOn(g, s, x, y, o = {}) {
   let n = 0;
   for (const ch of s) {
     if (!GLYPHS.has(ch)) {
-      g.font = `${o.weight || 700} ${size}px ${SYSTEM_FONT}`;
+      g.font = `700 ${size}px ${SYSTEM_FONT}`;
       g.textAlign = align;
       g.textBaseline = "alphabetic";
       g.fillText(s, x, y);
@@ -718,11 +718,11 @@ const TITLE_LOGO_Y = 80; // ロゴ画像を置くキャンバス上の y
 function paintTitleLogo(g, glow) {
   const y = -TITLE_LOGO_Y;
   if (glow) { g.shadowColor = "#7df9ff"; g.shadowBlur = 20; }
-  drawTextOn(g, "ASTRO", W / 2 + 3, 149 + y, { size: 54, color: "#ff2e88", weight: 900, spacing: 8 });
-  drawTextOn(g, "ASTRO", W / 2, 146 + y, { size: 54, color: "#7df9ff", weight: 900, spacing: 8 });
+  drawTextOn(g, "ASTRO", W / 2 + 3, 149 + y, { size: 54, color: "#ff2e88", spacing: 8 });
+  drawTextOn(g, "ASTRO", W / 2, 146 + y, { size: 54, color: "#7df9ff", spacing: 8 });
   if (glow) g.shadowColor = "#ff2e88";
-  drawTextOn(g, "DEFENDER", W / 2 + 2, 194 + y, { size: 31, color: "#7df9ff", weight: 900, spacing: 8 });
-  drawTextOn(g, "DEFENDER", W / 2, 192 + y, { size: 31, color: "#ffffff", weight: 900, spacing: 8 });
+  drawTextOn(g, "DEFENDER", W / 2 + 2, 194 + y, { size: 31, color: "#7df9ff", spacing: 8 });
+  drawTextOn(g, "DEFENDER", W / 2, 192 + y, { size: 31, color: "#ffffff", spacing: 8 });
 }
 const TITLE_GLOW = prerender(W, 160, g => paintTitleLogo(g, true));
 const TITLE_TEXT = prerender(W, 160, g => {
@@ -733,7 +733,7 @@ const TITLE_TEXT = prerender(W, 160, g => {
 const GAMEOVER_Y = 194;
 const GAMEOVER_TEXT = prerender(W, 80, g => {
   g.shadowColor = "#ff4d6d"; g.shadowBlur = 16;
-  drawTextOn(g, "GAME OVER", W / 2, 244 - GAMEOVER_Y, { size: 40, color: "#ff4d6d", weight: 900 });
+  drawTextOn(g, "GAME OVER", W / 2, 244 - GAMEOVER_Y, { size: 40, color: "#ff4d6d" });
 });
 
 const GOLD = "#ffdc60", MINT = "#6effee", PINK = "#ff659a";
@@ -922,8 +922,8 @@ const WAVE_NEWS = {
 const PU_DEFS = {
   wide: { label: "W", color: "#61e8ff", dur: 8, name: "3-WAY!" },
   rapid: { label: "R", color: "#ffe066", dur: 8, name: "RAPID!" },
-  shield: { label: "S", color: "#7dff7a", dur: 0, name: "SHIELD!" },
-  beam: { label: "B", color: BEAM_COLOR, dur: 0, name: "BEAM LINK", max: BEAM_OFFSETS.length },
+  shield: { label: "S", color: "#7dff7a", name: "SHIELD!" },
+  beam: { label: "B", color: BEAM_COLOR, name: "BEAM LINK", max: BEAM_OFFSETS.length },
 };
 for (const k in PU_DEFS) PU_DEFS[k].glowImg = glowDot(PU_DEFS[k].color, 14);
 
@@ -931,7 +931,7 @@ let state = "title";       // title | play | dying | clear | gameover
 let stateT = 0;
 let paused = false;
 
-let score = 0, scoreShown = 0, wave = 1, lives = 3, nextLife = FIRST_LIFE;
+let score = 0, scoreShown = 0, wave = 1, lives = 3, nextLife;
 let newRecord = false, maxMult = 1, waveNoDamage = true, perfectBonus = 0;
 let hi = readHi();
 
@@ -948,18 +948,18 @@ const input = {
 };
 
 let aliens = [], aliveN = 0;
-let form = createFormation(wave);
+let form;
 let totalAces = 0, arcFlash = null;
 let bannerT = 0, freezeT = 0;
 let pBullets = [], eBullets = [];
-let saucer = null, saucerT = 15;
+let saucer = null, saucerT;
 let barriers = [], particles = [], popups = [], rings = [], powerups = [];
 const combo = { n: 0, t: 0, mult: 1 };
 function newEquipment() { return { wide: 0, rapid: 0, shield: 0, beam: 0 }; }
 function newSpecial() {
   return { charge: 0, laserT: 0, laserW: 0, laserDps: 0, bombs: 2, bombT: 0 };
 }
-let active = newEquipment(), special = newSpecial();
+let active, special = newSpecial();
 let boss = null;
 let shake = 0;
 
@@ -1364,7 +1364,6 @@ function launchStar(b) {
 
 function moveStar(b, dt) {
   const s = b.star;
-  s.previousRect = { x: s.x - 18, y: s.y - 18 };
   s.age += dt;
   if (s.back) {
     const u = Math.min(1, s.age / 0.46);
@@ -1385,6 +1384,7 @@ function moveStar(b, dt) {
     sfx.tier(5);
     damageBoss(8, "counter");
   } else {
+    s.previousRect = { x: s.x - 18, y: s.y - 18 };
     s.x = s.home + s.side * 64 * Math.sin(Math.min(s.age, 1.5) * Math.PI / 3);
     s.y += (b.enraged ? 146 : 128) * dt;
     if (s.y < 448) return;
@@ -2499,7 +2499,7 @@ function drawCapsule(u, t) {
   ctx.lineWidth = 2;
   ctx.strokeRect(-s / 2, -s / 2, s, s);
   ctx.restore();
-  drawText(d.label, u.x, u.y + 4, { size: 10, color: d.color, weight: 900 });
+  drawText(d.label, u.x, u.y + 4, { size: 10, color: d.color });
 }
 
 // 種類の限られたラベルだけを画像化する。得点やポップアップには従来の drawText を使う。
@@ -2566,7 +2566,7 @@ function drawHud() {
     const d = PU_DEFS[k];
     ctx.fillStyle = d.color;
     ctx.fillRect(hx, hy - 9, 11, 11);
-    drawText(d.label, hx + 5.5, hy, { size: 9, color: "#04050c", weight: 900 });
+    drawText(d.label, hx + 5.5, hy, { size: 9, color: "#04050c" });
     ctx.fillStyle = d.color + "88";
     ctx.fillRect(hx + 15, hy - 6, 24 * clamp(active[k] / d.dur, 0, 1), 4);
     hx += 48;
@@ -2575,7 +2575,7 @@ function drawHud() {
     const d = PU_DEFS.beam;
     ctx.fillStyle = d.color;
     ctx.fillRect(hx, hy - 9, 11, 11);
-    drawText(d.label, hx + 5.5, hy, { size: 9, color: "#04050c", weight: 900 });
+    drawText(d.label, hx + 5.5, hy, { size: 9, color: "#04050c" });
     drawLabel(`${active.beam}/${d.max}`, hx + 15, hy, { align: "left", size: 11, color: d.color });
     hx += 48;
   }
@@ -2583,7 +2583,7 @@ function drawHud() {
     const d = PU_DEFS.shield;
     ctx.fillStyle = d.color;
     ctx.fillRect(hx, hy - 9, 11, 11);
-    drawText(d.label, hx + 5.5, hy, { size: 9, color: "#04050c", weight: 900 });
+    drawText(d.label, hx + 5.5, hy, { size: 9, color: "#04050c" });
   }
   drawLabel(muted ? "♪ OFF" : "♪ ON", W - 12, H - 10, { align: "right", size: 11, color: "#5f6fa8" });
 }
@@ -2735,7 +2735,7 @@ function drawBossHud() {
   }
 }
 
-function drawSpecials(t) {
+function drawSpecials() {
   if (special.bombT > 0) {
     ctx.fillStyle = `rgba(255,224,102,${special.bombT * 0.22})`;
     ctx.fillRect(0, 58, W, GROUND_Y - 58);
@@ -2852,7 +2852,7 @@ function drawGame(t) {
   }
 
   for (const u of powerups) drawCapsule(u, t);
-  drawSpecials(t);
+  drawSpecials();
 
   if (player.alive && !(player.inv > 0 && Math.floor(t * 12) % 2 === 0)) {
     ctx.strokeStyle = BEAM_COLOR;
@@ -2882,7 +2882,7 @@ function drawGame(t) {
     const size = 30 + 26 * Math.max(0, 1 - p * 4);
     ctx.globalAlpha = Math.min(1, bannerT * 2) * Math.min(1, p * 6 + 0.2);
     // 編隊とバリアの間にステージ名を出す。
-    drawText(boss ? `LUMINA LV.${boss.level}` : `WAVE ${wave}`, W / 2, 370, { size: boss ? size * 0.7 : size, color: boss ? "#ff6ad5" : "#ffe066", weight: 900 });
+    drawText(boss ? `LUMINA LV.${boss.level}` : `WAVE ${wave}`, W / 2, 370, { size: boss ? size * 0.7 : size, color: boss ? "#ff6ad5" : "#ffe066" });
     if (form.pattern) {
       const width = Math.round(88 * Math.min(1, p * 4));
       ctx.fillStyle = form.pattern.color;
@@ -2981,7 +2981,7 @@ function drawOverlay(t) {
       const bonus = aceBonus(form.aceHits);
       drawText(`ACE ${form.aceHits}/${ACE_THRESHOLDS.length}   ${bonus} PTS`, W / 2, 242, { size: 16, color: GOLD });
     }
-    drawLabel("WAVE CLEAR!", W / 2, 290, { size: 30, color: "#7dff7a", weight: 900 });
+    drawLabel("WAVE CLEAR!", W / 2, 290, { size: 30, color: "#7dff7a" });
     if (perfectBonus > 0) {
       drawText(`PERFECT! +${perfectBonus}`, W / 2, 326, { size: 17, color: "#ffe066" });
     }
@@ -3006,7 +3006,7 @@ function drawOverlay(t) {
   if (paused) {
     ctx.fillStyle = "rgba(2,3,10,0.55)";
     ctx.fillRect(0, 0, W, H);
-    drawText("PAUSED", W / 2, 310, { size: 32, color: "#ffe066", weight: 900 });
+    drawText("PAUSED", W / 2, 310, { size: 32, color: "#ffe066" });
     drawText(T("resume"), W / 2, 344, { size: 14, color: "#cfd8ff" });
   }
 }

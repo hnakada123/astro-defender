@@ -14,6 +14,22 @@ test("opposing shots cancel even when they cross between two frames", () => {
   }
 });
 
+test("a falling star uses its previous position for hits and stops tracking it on return", () => {
+  const run = game();
+  run.wave(5);
+  run(`
+    launchStar(boss);
+    const star = boss.star;
+    const shot = { x: star.x, y: star.y - 17, w: 2, h: 2 };
+    moveStar(boss, 0.05);
+  `);
+  assert.ok(run("shot.y + shot.h < star.y - 18"));
+  assert.ok(run("reflectStar(boss, shot)"));
+  const previous = run("star.previousRect");
+  run("moveStar(boss, 0.05)");
+  assert.equal(run("star.previousRect"), previous);
+});
+
 test("one main shot intercepts an approaching diver even at 20 fps", () => {
   for (const fps of [20, 30, 60]) {
     const run = game();

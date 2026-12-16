@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <title>ウェーブクリアと次のウェーブ | ASTRO DEFENDER ソースコード解説</title>
   <meta name="description" content="敵を全滅させたら短いクリア表示のあと、操作を止めずに次のウェーブへ進みます。">
-  <link rel="stylesheet" href="../guide.css?v=20261010-1">
+  <link rel="stylesheet" href="../guide.css?v=20261216-1">
   <script src="../guide.js?v=20261010-1" defer></script>
   <link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" href="../../assets/icons/favicon-32.png" sizes="32x32">
@@ -109,7 +109,7 @@
       const bonus = aceBonus(form.aceHits);
       drawText(`ACE ${form.aceHits}/${ACE_THRESHOLDS.length}   ${bonus} PTS`, W / 2, 242, { size: 16, color: GOLD });
     }
-    drawLabel(&quot;WAVE CLEAR!&quot;, W / 2, 290, { size: 30, color: &quot;#7dff7a&quot;, weight: 900 });
+    drawLabel(&quot;WAVE CLEAR!&quot;, W / 2, 290, { size: 30, color: &quot;#7dff7a&quot; });
     if (perfectBonus &gt; 0) {
       drawText(`PERFECT! +${perfectBonus}`, W / 2, 326, { size: 17, color: &quot;#ffe066&quot; });
     }

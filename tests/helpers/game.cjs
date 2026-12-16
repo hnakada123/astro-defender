@@ -21,7 +21,7 @@ function eventTarget() {
 }
 
 // 本番コードを実行し、描画・音声・タイマーとブラウザのイベント配送だけを置き換える。
-function loadPage(page, script) {
+function loadPage(page = html, script = source) {
   const noop = () => {};
   const gradient = { addColorStop: noop };
   const ctx = new Proxy({ createLinearGradient: () => gradient, createRadialGradient: () => gradient },
@@ -69,7 +69,7 @@ function loadPage(page, script) {
 }
 
 function game() {
-  const run = loadPage(html, source);
+  const run = loadPage();
   const update = run("update");
   run.advance = (frames, fps = 60) => {
     for (let i = 0; i < frames; i++) update(1 / fps);

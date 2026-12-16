@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The game now initializes equipment when a game starts and formations when each wave starts. Returning stars no longer record positions for collision checks. Removed unused settings and code from the game and guides.
 - Reduced drawing work by placing nebulae on whole pixels and reusing images of recurring dot-font labels on the title screen and HUD. During screen shake the game draws letters directly to preserve their edges.
 - Split combat into steps for movement, firing, collision detection and wave completion. Each formation now defines its layout and flight path together. Updated both source guides and added tests that compare their excerpts with the source files.
 - Bomb and laser kills now score in formation row and column order, with escorts counted immediately after their ace. An ace kill keeps its full 55 ms freeze when other enemies fall at the same time.

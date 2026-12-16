@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <title>カプセルと連結ビーム砲 | ASTRO DEFENDER ソースコード解説</title>
   <meta name="description" content="時間制限のある強化と、シールド・連結砲のような回数で管理する効果を分けます。">
-  <link rel="stylesheet" href="../guide.css?v=20261010-1">
+  <link rel="stylesheet" href="../guide.css?v=20261216-1">
   <script src="../guide.js?v=20261010-1" defer></script>
   <link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" href="../../assets/icons/favicon-32.png" sizes="32x32">
@@ -74,8 +74,8 @@
 <figure class="code-block"><figcaption><span>game.html · L922–927</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L922-L927">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L922–927"><code>const PU_DEFS = {
   wide: { label: &quot;W&quot;, color: &quot;#61e8ff&quot;, dur: 8, name: &quot;3-WAY!&quot; },
   rapid: { label: &quot;R&quot;, color: &quot;#ffe066&quot;, dur: 8, name: &quot;RAPID!&quot; },
-  shield: { label: &quot;S&quot;, color: &quot;#7dff7a&quot;, dur: 0, name: &quot;SHIELD!&quot; },
-  beam: { label: &quot;B&quot;, color: BEAM_COLOR, dur: 0, name: &quot;BEAM LINK&quot;, max: BEAM_OFFSETS.length },
+  shield: { label: &quot;S&quot;, color: &quot;#7dff7a&quot;, name: &quot;SHIELD!&quot; },
+  beam: { label: &quot;B&quot;, color: BEAM_COLOR, name: &quot;BEAM LINK&quot;, max: BEAM_OFFSETS.length },
 };</code></pre></figure>
 <div class="table-wrap" tabindex="0" role="region" aria-label="カプセル・状態の持ち方・効果"><table><thead><tr><th scope="col">カプセル</th><th scope="col">状態の持ち方</th><th scope="col">効果</th></tr></thead><tbody><tr><th scope="row">W</th><td><code>active.wide</code> に残り秒数</td><td>8秒間、3方向へ射撃</td></tr><tr><th scope="row">R</th><td><code>active.rapid</code> に残り秒数</td><td>8秒間、射撃間隔を短縮</td></tr><tr><th scope="row">S</th><td><code>active.shield</code> に有無</td><td>ダメージを1回防ぐ</td></tr><tr><th scope="row">B</th><td><code>active.beam</code> に砲の数</td><td>1回の取得で1門ずつ左右交互に増加、最大4門。ビームは1門につき画面内1発まで。ミスで2門減る</td></tr></tbody></table></div>
 <h2 id="section-2">落とす、拾う</h2>
