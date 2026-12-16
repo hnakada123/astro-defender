@@ -123,7 +123,7 @@
 <figure class="code-block"><figcaption><span>game.html · L902–904</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L902-L904">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L902–904"><code>const BEAM_OFFSETS = [-24, 24, -42, 42]; // 連結砲の位置。カプセル 1 個で 1 門ずつ、この順に左右交互に増える
 const BEAM_LOSS = 2;                       // ミス 1 回で失う連結砲の数
 const SPARE_BONUS = 500;                   // 効果のないカプセル(シールド中の S、4 門そろった後の B)を拾ったときの得点</code></pre></figure>
-<p>砲の位置は <code>BEAM_OFFSETS</code> の先頭から順に使います。1門目は左 (-24)、2門目は右 (+24)、3門目はさらに外側の左 (-42)、4門目は右 (+42) なので、取るたびに左右交互に増えていきます。各砲は通常ショットと同じタイミングで縦長の弾を1発ずつ撃ちます。この弾は敵に当たると消える普通の弾で、貫通はしません。</p>
+<p>砲の位置は <code>BEAM_OFFSETS</code> の先頭から順に使います。1門目は左 (-24)、2門目は右 (+24)、3門目はさらに外側の左 (-42)、4門目は右 (+42) なので、取るたびに左右交互に増えていきます。前の弾が消えた砲は通常ショットと同じタイミングで縦長の弾を1発ずつ撃ちます。この弾は敵に当たると消える普通の弾で、貫通はしません。</p>
 <figure class="code-block"><figcaption><span>game.html · L2064–2082</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L2064-L2082">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L2064–2082"><code>  const maxB = (active.rapid &gt; 0 || active.wide &gt; 0) ? 12 : boss ? 5 : 3;
   // ビームは通常弾の上限に数えず、共通のクールダウンで同時発射する。
   // ただし 1 門につき画面内 1 発までで、前のビームが消えるまでその砲は撃たない(4 門そろっても火力が際限なく増えない)。
@@ -146,7 +146,7 @@ const SPARE_BONUS = 500;                   // 効果のないカプセル(シー
 <p>ビームは通常弾の同時発射数の上限には数えません。そのかわり、1門につき画面内に1発までです。発射前に <code>pBullets</code> を1回だけ見て、通常弾の数と、ビームが飛んでいる砲の番号 (<code>slot</code>) をビット (<code>beamSlots</code>) に記録します。ビットが立っている砲は、前の弾が敵に当たるか画面の外へ出るまで撃ちません。近くの敵ほど弾がすぐ消えるので連射が速くなり、4門そろっても火力が際限なく増えることはありません。</p>
 <figure class="code-block"><figcaption><span>game.html · L1987–1987</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1987-L1987">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1987–1987"><code>  active.beam = Math.max(0, active.beam - BEAM_LOSS);</code></pre></figure>
 <p>連結砲はW・R・Sと併用でき、次のウェーブにも持ち越せます。シールドで防げなかったミスでは <code>BEAM_LOSS</code> の2門だけを失い、残りは復帰後もそのまま使えます。4門なら2門に、1門なら0門になります。シールドが攻撃を防いだ場合は1門も失いません。</p>
-<aside class="note"><strong>読み解くポイント</strong><p><code>active</code> は取得中の効果をまとめたオブジェクトです。W・Rは残り秒数、Sは有無、Bは門数と、キーごとに値の意味が違います。秒数は <code>updatePlayer()</code> で毎フレーム減らし、0になれば効果が切れます。連結砲は門数を数値で持つので、「1門増やす」「2門減らす」をそれぞれ足し算と引き算1つで書けます。</p>
+<aside class="note"><strong>読み解くポイント</strong><p><code>active</code> は取得中の効果をまとめたオブジェクトです。W・Rは残り秒数、Sは有無、Bは門数と、キーごとに値の意味が違います。W・Rを取り直すと残り時間を8秒に戻します。<code>updatePlayer()</code> で秒数を減らすので、ミスやクリアの演出中は時間が減りません。連結砲は門数を数値で持つので、「1門増やす」「2門減らす」をそれぞれ足し算と引き算1つで書けます。</p>
 </aside>
 <aside class="exercise"><strong>確かめてみよう</strong><p>Bカプセルを5回取得したときの <code>active.beam</code> を追い、1 → 2 → 3 → 4 → 4 になることを確認してください。続けてミスしたときは <code>Math.max(0, active.beam - BEAM_LOSS)</code> で2に、1門のときのミスでは0で止まることも確かめてください。</p>
 </aside>

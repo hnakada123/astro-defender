@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>ウェーブクリアと次のウェーブ | ASTRO DEFENDER ソースコード解説</title>
-  <meta name="description" content="敵を全滅させたら短いクリア表示のあと、操作を止めずに次のウェーブへ進みます。">
+  <meta name="description" content="クリア画面に出る得点と次のウェーブの予告を読み解き、引き継ぐ装備や入力を確認します。">
   <link rel="stylesheet" href="../guide.css?v=20261216-1">
   <script src="../guide.js?v=20261010-1" defer></script>
   <link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
@@ -69,7 +69,7 @@
 </nav></details>
 <main id="main" class="doc-main">
 <nav class="breadcrumb" aria-label="現在の位置"><a href="../source.html">ソースコード解説</a> / 14 ウェーブクリアと次のウェーブ</nav>
-<article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 14 · 全23項目</p><h1>ウェーブクリアと次のウェーブ</h1><p class="lead">敵を全滅させたら短いクリア表示のあと、操作を止めずに次のウェーブへ進みます。</p><p class="source-ref">主な参照先：updatePlay / update / drawOverlay / makeWave / startGame</p></header>
+<article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 14 · 全23項目</p><h1>ウェーブクリアと次のウェーブ</h1><p class="lead">クリア画面に出る得点と次のウェーブの予告を読み解き、引き継ぐ装備や入力を確認します。</p><p class="source-ref">主な参照先：clearWave / update / drawOverlay / makeWave / startGame</p></header>
 <h2 id="section-1">通常の敵もボスもいなくなったらクリア</h2>
 <figure class="code-block"><figcaption><span>game.html · L2249–2262</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L2249-L2262">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L2249–2262"><code>function clearWave() {
   saucerSoundStop();
@@ -85,7 +85,7 @@
   }
   setState(&quot;clear&quot;);
 }</code></pre></figure>
-<p><code>updatePlay()</code> の最後で プレイ中で <code>!enemiesRemain()</code> なら <code>clearWave()</code> を呼びます。最後の敵を倒した瞬間にミスしたときは、先にミスの処理を行います。<code>aliveN</code> は生き残っている敵の数で、編隊から突入中の敵も含みます。突入した敵は画面外へ出ると編隊の元の位置へ戻るだけなので、飛び去らせてもクリアにはなりません。ボス戦では敵の配列が空で、ルミナを倒して <code>boss</code> が <code>null</code> になった時点でクリアです。</p>
+<p><code>updatePlay()</code> の最後で、状態が <code>play</code> のまま敵が全滅していれば（<code>!enemiesRemain()</code>）、 <code>clearWave()</code> を呼びます。最後の敵を倒した瞬間にミスしたときは、先にミスの処理を行います。<code>aliveN</code> は生き残っている敵の数で、編隊から突入中の敵も含みます。突入した敵は画面外へ出ると編隊の元の位置へ戻るだけなので、飛び去らせてもクリアにはなりません。ボス戦では敵の配列が空で、ルミナを倒して <code>boss</code> が <code>null</code> になった時点でクリアです。</p>
 <p>クリアの瞬間に、残っている自弾・敵弾・カプセルを消し、UFO の音と照射中の合体レーザーを止めます。<code>waveNoDamage</code> はウェーブ開始時に true になり、被弾すると（シールドで防いだ場合も）false になります。true のまま全滅させると、PERFECT ボーナスとして <code>500 + wave * 100</code> 点を加えます。ウェーブ4なら900点です。最後に <code>setState(&quot;clear&quot;)</code> で状態を切り替えますが、<code>releaseControls()</code> は呼ばず、押しっぱなしの入力をそのまま残します。</p>
 <h2 id="section-2">1.6秒たったら入力を待たずに次のウェーブへ</h2>
 <figure class="code-block"><figcaption><span>game.html · L2305–2311</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L2305-L2311">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L2305–2311"><code>  } else if (state === &quot;clear&quot;) {
@@ -118,8 +118,9 @@
     const news = WAVE_NEWS[wave + 1];
     if (news) drawText(T(news), W / 2, 380, { size: 15, color: &quot;#ff8a9e&quot; });</code></pre></figure>
 <p><code>draw()</code> はタイトル以外の画面で <code>drawGame()</code> と <code>drawHud()</code> のあとに <code>drawOverlay()</code> を呼ぶので、クリアの文字は戦場の上に重なります。<code>clear</code> の間はまだ <code>wave++</code> をしていないため、次のウェーブ番号は <code>wave + 1</code> です。<code>makeWave()</code> は <code>patternFor(wave) === null</code> のウェーブをボス戦にするので、同じ式を <code>wave + 1</code> に当てはめ、次がボス戦なら「 / BOSS」を付け足します。PERFECT の行は <code>perfectBonus</code> が0より大きいときだけ表示します。</p>
-<p>最後の2行は、次のウェーブで新しい攻撃が始まるときの予告です。<code>WAVE_NEWS</code> はウェーブ番号から文言のキーを引く表で、ウェーブ5の星の撃ち返し方、ウェーブ6・11・16の新しい攻撃と、ウェーブ10・15・20のボスのレベルアップが登録されています。<code>WAVE_NEWS[wave + 1]</code> が見つかったときだけ、y=380 に1行を足します。文言は <code>T()</code> で表示言語に合わせて選びます。</p>
-<p>PERFECT ボーナスで残機が増えた場合の「1UP!」は y=430 に出します。中央の WAVE CLEAR!・PERFECT!・予告の行・ウェーブ開始の表示（y=244〜380）と重ならない高さです。</p>
+<p>通常ウェーブでは、最上段に <code>form.aceHits</code> と <code>aceBonus(form.aceHits)</code> を表示します。下の例の「ACE 3/3   1000 PTS」は戦闘中に加点済みの合計です。クリア時に新しく加わるのは「PERFECT! +900」の分です。</p>
+<p>次のウェーブ番号の下には、条件に応じて予告が出ます。<code>WAVE_NEWS</code> はウェーブ番号から文言のキーを引く表で、ウェーブ5の星の撃ち返し方、ウェーブ6・11・16の新しい攻撃と、ウェーブ10・15・20のボスのレベルアップが登録されています。<code>WAVE_NEWS[wave + 1]</code> が見つかったときだけ、y=380 に1行を足します。文言は <code>T()</code> で表示言語に合わせて選びます。</p>
+<p>PERFECT ボーナスで残機が増えた場合の「1UP!」は y=430 に出します。予告の行（y=380）より下なので、同時に表示しても重なりません。</p>
 <figure class="shot"><img src="../img/clear.png" alt="ウェーブ4をノーダメージでクリアした画面。WAVE CLEAR!、PERFECT! +900、NEXT: WAVE 5 / BOSS と表示されている。" width="960" height="1280" loading="lazy"><figcaption>ウェーブ4をノーダメージでクリアした画面。次のウェーブ5はボス戦なので「/ BOSS」が付く。</figcaption></figure>
 <h2 id="section-5">次のウェーブへ持ち越すもの</h2>
 <figure class="code-block"><figcaption><span>game.html · L1106–1114</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1106-L1114">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1106–1114"><code>  pBullets = []; eBullets = []; particles = []; popups = []; rings = []; powerups = [];
@@ -144,7 +145,7 @@
   setState(&quot;play&quot;);
 }</code></pre></figure>
 <p><code>startGame()</code> はそれらを初期値に戻してから <code>makeWave()</code> を呼びます。2つを比べると、ウェーブをまたいで持ち越すものと、新しいゲームで初めて消えるものが分かります。</p>
-<div class="table-wrap" tabindex="0" role="region" aria-label="値・次のウェーブ・新しいゲーム"><table><thead><tr><th scope="col">値</th><th scope="col">次のウェーブ（<code>makeWave()</code>）</th><th scope="col">新しいゲーム（<code>startGame()</code>）</th></tr></thead><tbody><tr><th scope="row">スコア・残機・次の1UP（<code>score</code>、<code>lives</code>、<code>nextLife</code>）</th><td>持ち越す</td><td>0点・3機・10000点に戻す</td></tr><tr><th scope="row">合体レーザーのゲージ・ボム（<code>special.charge</code>、<code>special.bombs</code>）</th><td>持ち越す</td><td>0%・2個に戻す</td></tr><tr><th scope="row">連結砲・シールド（<code>active.beam</code>、<code>active.shield</code>）</th><td>持ち越す</td><td>0に戻す</td></tr><tr><th scope="row">3方向弾・連射の残り時間（<code>active.wide</code>、<code>active.rapid</code>）</th><td>持ち越す。クリア表示中は減らない</td><td>0に戻す</td></tr><tr><th scope="row">コンボ（<code>combo</code>）</th><td><code>resetCombo()</code> で消す（次のウェーブの最初の撃破で前のウェーブから続けない）</td><td><code>resetCombo()</code> で消す</td></tr><tr><th scope="row">押しっぱなしの入力（<code>input</code>）</th><td>持ち越す</td><td><code>releaseControls()</code> で解除</td></tr><tr><th scope="row">敵・弾・カプセル・UFO・バリア</th><td>作り直す</td><td><code>makeWave()</code> を呼ぶので同じく作り直す</td></tr></tbody></table></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="値・次のウェーブ・新しいゲーム"><table><thead><tr><th scope="col">値</th><th scope="col">次のウェーブ（<code>makeWave()</code>）</th><th scope="col">新しいゲーム（<code>startGame()</code>）</th></tr></thead><tbody><tr><th scope="row">スコア・残機・次の1UP（<code>score</code>、<code>lives</code>、<code>nextLife</code>）</th><td>持ち越す</td><td>0点・3機・10000点に戻す</td></tr><tr><th scope="row">合体レーザーのゲージ・ボム（<code>special.charge</code>、<code>special.bombs</code>）</th><td>持ち越す</td><td>0%・2個に戻す</td></tr><tr><th scope="row">連結砲・シールド（<code>active.beam</code>、<code>active.shield</code>）</th><td>持ち越す</td><td>0に戻す</td></tr><tr><th scope="row">3方向弾・連射の残り時間（<code>active.wide</code>、<code>active.rapid</code>）</th><td>持ち越す。クリア表示中は減らない</td><td>0に戻す</td></tr><tr><th scope="row">隊長機の撃破数</th><td><code>form.aceHits</code> は0に戻し、通算の <code>totalAces</code> は持ち越す</td><td>両方とも0に戻す</td></tr><tr><th scope="row">コンボ（<code>combo</code>）</th><td><code>resetCombo()</code> で消す（次のウェーブの最初の撃破で前のウェーブから続けない）</td><td><code>resetCombo()</code> で消す</td></tr><tr><th scope="row">押しっぱなしの入力（<code>input</code>）</th><td>持ち越す</td><td><code>releaseControls()</code> で解除</td></tr><tr><th scope="row">敵・弾・カプセル・UFO・バリア</th><td>作り直す</td><td><code>makeWave()</code> を呼ぶので同じく作り直す</td></tr></tbody></table></div>
 <aside class="exercise"><strong>確かめてみよう</strong><p>ウェーブの最後の1機を倒すとき、射撃ボタンを押したままにしてみましょう。クリア表示の1.6秒が過ぎると、押し直さなくても次のウェーブですぐに弾が出ます。そのあと <code>makeWave()</code> と <code>startGame()</code> を見比べ、上の表の各行がどの代入に当たるかを確かめてください。<code>tests/arcade-features.test.cjs</code> のテスト「wave clear advances to the next wave on its own and keeps held controls」も同じ流れを確かめています。</p>
 </aside>
 </article>

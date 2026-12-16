@@ -74,21 +74,22 @@
   <ol class="play-steps">
 <li><span class="step-number">STEP 01</span><h3>Open the game and start</h3><p>Select “Play the game”, then click the title screen. You can also press Space or Enter to start.</p></li>
 <li><span class="step-number">STEP 02</span><h3>Move, shoot and dodge</h3><p>Move the mouse horizontally and hold the left button to shoot. Dodge enemy fire and diving aliens while thinning out the formation.</p></li>
-<li><span class="step-number">STEP 03</span><h3>Clear the wave and keep going</h3><p>Defeat every enemy to clear the wave. The next wave starts right away, and Lumina appears every fifth wave.</p></li>
+<li><span class="step-number">STEP 03</span><h3>Clear the wave and keep going</h3><p>Defeat every enemy to clear the wave. The next wave starts automatically after about 1.6 seconds. Keep holding fire to resume shooting.</p></li>
 </ol><div class="rule-grid">
   <section class="rules"><span class="tag green">RULES</span><h3>The essential rules</h3><ul>
 <li>Start with three lives. Enemy bullets and diving aliens can cost you a life; losing them all ends the game.</li>
-<li>If the formation reaches the ground, the game ends even if you still have lives.</li>
+<li>If the formation invades your ship’s row, the game ends even if you have lives or a shield left.</li>
 <li>Green barriers block enemy fire, while your own shots pass straight through. They crumble when hit and are restored each wave.</li>
-<li>Look for the gold ace leading three escorts. Shoot the ace first to destroy the whole squad. The last three enemies can dive at you, so watch the red dotted path and shoot or dodge.</li>
-<li>Return a golden star for 250 points. Miss it and it splits into bullets. At half health Lumina turns red and strikes with two tentacles at once. Defeat Lumina to get a bomb.</li>
+<li>Shoot the gold ace to destroy its remaining escorts. Survivors return to the formation.</li>
+<li>When three or fewer aliens remain, a red dotted line warns you of a dive 0.65 seconds ahead. The path stays fixed. Move aside or shoot straight up to intercept.</li>
+<li>Lumina appears every fifth wave. Send a golden star back with your shots or link laser, then concentrate fire while she is stunned. Defeating her restores one bomb.</li>
 <li>Red shots aimed at your ship join in from wave 6, diving enemies shoot back from wave 11, and formations fire 3-way volleys from wave 16. The wave-clear screen announces each one before it starts.</li>
 </ul></section><section class="rules"><span class="tag yellow">SCORE</span><h3>Build a higher score</h3><ul>
-<li>Keep kills within 2.2 seconds of each other to maintain your combo. Higher tiers need longer chains, and ×8 takes 42 kills in a row. The chain starts over each wave.</li>
-<li>Each ace earns 100 extra points. Hit all three in a wave for another 700, bringing the ace bonus to 1,000.</li>
-<li>Clear a wave without taking damage to earn a perfect bonus.</li>
+<li>Keep formation kills within 2.2 seconds of each other. Reach ×2 at 3 kills, ×3 at 7 and ×8 at 42. Each escort counts separately. The chain resets each wave.</li>
+<li>Up to three squads launch per formation wave. Each ace earns 100 extra points. Hit all three in a wave for another 700, bringing the ace bonus to 1,000.</li>
+<li>Clear a wave without getting hit for a perfect bonus of 500 points plus 100 times the wave number. Even a shielded hit breaks the combo and cancels the bonus.</li>
 <li>Earn an extra life at 10,000 points and every 20,000 points after that, up to a maximum of five lives.</li>
-<li>The saucer crossing the top of the screen is another source of points. Take the shot when it is safe.</li>
+<li>The saucer earns 50–300 points times your current multiplier. Shooting it leaves the combo timer unchanged.</li>
 </ul></section></div></section>
 
 <section class="container section" id="controls" aria-labelledby="controls-title">
@@ -106,29 +107,32 @@
 <tr><th scope="row">Toggle sound</th><td>—</td><td><kbd>M</kbd></td></tr>
 <tr><th scope="row">Language</th><td>“日本語” / “ENGLISH” beneath the game</td><td>—</td></tr>
 </tbody></table></div>
-  <p class="section-note">Special weapons are available during active combat. They do not activate during the wave-start banner or pause.</p>
+  <p class="section-note">You can move and shoot during the wave banner. The laser and bomb become available once it fades. Right-click while holding the left button to fire the laser during a burst.</p>
 </section>
 
 <section class="container section" id="powerups" aria-labelledby="powerups-title">
   <p class="kicker pink" aria-hidden="true">04 — POWER-UPS</p>
   <h2 id="powerups-title">Power up and turn the battle around</h2>
-  <p class="lead">Collect capsules dropped by defeated enemies to power up your ship. All four types can work together.</p>
+  <p class="lead">Collect capsules dropped by defeated enemies to power up your ship. All four effects can work together. Remaining time, shields and linked cannons carry over to the next wave.</p>
   <div class="powerup-grid">
 <section class="powerup"><span class="powerup-symbol wide" aria-hidden="true">W</span><h3>W · 3-way shot</h3><p>Fire forward and diagonally for eight seconds, covering a wider area.</p></section>
 <section class="powerup"><span class="powerup-symbol rapid" aria-hidden="true">R</span><h3>R · Rapid fire</h3><p>Shoot at shorter intervals for eight seconds.</p></section>
 <section class="powerup"><span class="powerup-symbol shield" aria-hidden="true">S</span><h3>S · Shield</h3><p>Absorb one hit. Your linked cannons are preserved when the shield protects you. Picking one up while shielded scores 500 points.</p></section>
 <section class="powerup"><span class="powerup-symbol beam" aria-hidden="true">B</span><h3>B · Beam link</h3><p>Each pickup adds one cannon, alternating sides, up to four. Each cannon can have one beam on screen at a time. They have no time limit, but an unshielded hit costs you two of them. With all four linked, a pickup scores 500 points.</p></section>
 </div><div class="special-grid">
-  <section class="special"><h3><kbd>Z</kbd> Link laser</h3><p>Charge the gauge by defeating enemies and shooting the boss. At full charge, fire a 1.2-second laser through enemies and bullets in its path. The recoil slows your ship while it fires. More linked cannons make it wider and stronger, and firing does not consume them.</p></section>
-  <section class="special"><h3><kbd>X</kbd> Emergency bomb</h3><p>Clear all enemy bullets and destroy enemies within 240 pixels of your ship. Bombs also interrupt tentacle attacks and grant 1.6 seconds of invulnerability. Start with two and carry up to three.</p></section>
+  <section class="special"><h3><kbd>Z</kbd> Link laser</h3><p>Charge the gauge by defeating enemies and shooting the boss. At full charge, fire a 1.2-second laser through enemies and bullets in its path. The recoil slows your ship while it fires. It works with zero cannons and gets wider and stronger with each link. You keep your cannons. Charging stops while the laser fires.</p></section>
+  <section class="special"><h3><kbd>X</kbd> Emergency bomb</h3><p>Clear all enemy bullets and destroy enemies within 240 pixels of your ship. Bombs deal 5 damage to Lumina, interrupt tentacle warnings and strikes, and clear falling stars. A returning star keeps flying. You get 1.6 seconds of invulnerability. Start with two bombs and carry up to three.</p></section>
 </div></section>
 
 <section class="container section" id="faq" aria-labelledby="faq-title">
   <p class="kicker purple" aria-hidden="true">05 — FAQ</p>
   <h2 id="faq-title">FAQ</h2><div class="faq-list">
 <details><summary>Do I need to install anything or sign up?</summary><p>No. Select “Play the game” to open it in your browser. The game is free and no account is required.</p></details>
+<details><summary>How does the formation affect the squad’s path?</summary><p>In the V-shaped ARROW the squad crosses the screen. In TWIN WING it turns back on one side. In CRESCENT it follows an arc, and in ZIGZAG it weaves up and down. The cycle starts over with ARROW after each Lumina fight.</p></details>
+<details><summary>What happens when I shoot a golden star back?</summary><p>When the star reaches Lumina, it deals 8 damage and awards 250 points. It adds 40 charge unless your laser is firing. Shots and lasers deal double damage during the 2.25-second stun. A missed star splits into three bullets, or five from wave 10 onwards.</p><p>At half health Lumina turns red. She now strikes with two tentacles, and each fan grows from five bullets to seven. From wave 15 both phases add two more bullets per fan.</p></details>
+<details><summary>How do I play again?</summary><p>The results screen shows the total number of aces you defeated (ACES) and your highest combo multiplier. Click or press Space or Enter when the retry prompt appears. After 15 seconds the game returns to the title.</p></details>
 <details><summary>Why is there no sound?</summary><p>Click the game screen or press Space to begin. Press M if the game is muted, and check the volume settings for your browser tab and device.</p></details>
-<details><summary>Are my high score and settings saved?</summary><p>Your high score, language and sound setting are stored in the current browser. They do not sync to other devices and are removed if you clear the browser’s stored site data.</p></details>
+<details><summary>Are my high score and settings saved?</summary><p>The game saves your high score at game over and your language and sound settings when you change them. These records stay in the current browser. They do not sync to other devices and are removed if you clear the browser’s stored site data.</p></details>
 <details><summary>Can I play offline?</summary><p><a href="../game.html" download="astro-defender.html">Save the game HTML file</a> and open it in your browser. The in-game graphics and audio are generated by that file.</p></details>
 </div></section>
 

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>スコア・コンボ・残機 | ASTRO DEFENDER ソースコード解説</title>
-  <meta name="description" content="撃破時の加点、2.2秒のコンボ猶予、残機の増加とハイスコア保存を追います。">
+  <meta name="description" content="隊長機と僚機の同時撃破を例に、コンボ倍率、ボーナス、残機とハイスコアの更新を追います。">
   <link rel="stylesheet" href="../guide.css?v=20261216-1">
   <script src="../guide.js?v=20261010-1" defer></script>
   <link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
@@ -69,9 +69,9 @@
 </nav></details>
 <main id="main" class="doc-main">
 <nav class="breadcrumb" aria-label="現在の位置"><a href="../source.html">ソースコード解説</a> / 11 スコア・コンボ・残機</nav>
-<article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 11 · 全23項目</p><h1>スコア・コンボ・残機</h1><p class="lead">撃破時の加点、2.2秒のコンボ猶予、残機の増加とハイスコア保存を追います。</p><p class="source-ref">主な参照先：defeatAliens / scoreKill / COMBO_STEPS / bumpCombo / addScore / saveHi</p></header>
+<article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 11 · 全23項目</p><h1>スコア・コンボ・残機</h1><p class="lead">隊長機と僚機の同時撃破を例に、コンボ倍率、ボーナス、残機とハイスコアの更新を追います。</p><p class="source-ref">主な参照先：defeatAliens / scoreKill / COMBO_STEPS / bumpCombo / addScore / saveHi</p></header>
 <h2 id="section-1">撃破の処理は1か所に集める</h2>
-<p>通常弾は <code>killAlien()</code>、レーザーとボムは <code>defeatInArea()</code> から <code>defeatAliens()</code> を呼びます。範囲攻撃の対象を編隊の行と列で並べ、隊長機の直後に僚機を追加します。<code>Set</code> は追加した順を保ち、同じ敵を二度数えません。<code>scoreKill()</code> で1機ずつ得点を確定し、<code>showKill()</code> で演出します。</p>
+<p>通常弾は <code>killAlien()</code>、レーザーとボムは <code>defeatInArea()</code> から <code>defeatAliens()</code> を呼びます。範囲攻撃の対象を編隊の行と列で並べ、隊長機の直後にまだ数えていない僚機を小隊の順で追加します。<code>Set</code> は追加した順を保ち、同じ敵を二度数えません。<code>scoreKill()</code> で1機ずつ得点を確定し、<code>showKill()</code> で演出します。</p>
 <figure class="code-block"><figcaption><span>game.html · L1922–1942</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1922-L1942">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1922–1942"><code>function defeatAliens(targets) {
   const victims = new Set();
   const chain = [];
@@ -108,8 +108,12 @@ const COMBO_STEPS = [3, 7, 12, 18, 25, 33, 42];</code></pre></figure>
     sfx.tier(m);
   }
 }</code></pre></figure>
-<p>撃破するたびに残り時間を <code>COMBO_WINDOW</code>、つまり2.2秒へ戻します。<code>COMBO_STEPS</code> は×2〜×8に上がるのに必要な連続撃破数で、3体で×2、7体で×3、12体で×4…42体で最大の×8になります。段が上がるほど必要な数が増えるので、×8は1ウェーブ（50体）をほとんど途切れずに撃ち続けたときだけ届きます。</p>
+<p>編隊の敵を1機倒すたびに残り時間を <code>COMBO_WINDOW</code>、つまり2.2秒へ戻します。<code>COMBO_STEPS</code> は×2〜×8に上がるのに必要な連続撃破数で、3体で×2、7体で×3、12体で×4…42体で最大の×8になります。段が上がるほど必要な数が増えるので、×8は1ウェーブ（50体）をほとんど途切れずに撃ち続けたときだけ届きます。</p>
 <p><code>while</code> ループは、<code>combo.n</code> が届いている段の数だけ <code>m</code> を進めます。通常の敵の素点は上段30点、中段20点、下段10点。倍率を更新してから加点するので、3体目から新しい倍率が適用されます。コンボは被弾したとき、2.2秒の時間切れ、そして次のウェーブの開始時（<code>makeWave()</code> の <code>resetCombo()</code>）に×1へ戻ります。</p>
+<h2 id="ace-example">最初の小隊が160点になる理由</h2>
+<p>ウェーブ1で最初に飛び出した4機がすべて下段の緑の敵で、コンボが0から始まる場合を考えます。通常弾で金の隊長機を倒すと、僚機も含めて4回 <code>scoreKill()</code> を呼びます。3機目から倍率が上がるので、撃破点は <code>10 + 10 + 20 + 20 = 60</code> 点です。</p>
+<p>ここに <a href="flights.html#ace"><code>breakSquad()</code> の隊長機ボーナス</a>100点を加えて160点です。ボーナスにはコンボ倍率を掛けません。レーザーのゲージは1機につき6ポイント、4機で24ポイント増えます。照射中は充電が止まります。</p>
+<p>円盤を倒すと、50・100・150・300点のいずれかに現在の倍率を掛けて加点します。<code>killSaucer()</code> は <code>bumpCombo()</code> を呼ばないため、撃破数は増えず、コンボの残り時間も延びません。</p>
 <h2 id="section-3">10000点で1機、以降20000点ごとに残機を増やす</h2>
 <figure class="code-block"><figcaption><span>game.html · L897–897</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L897-L897">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L897–897"><code>const FIRST_LIFE = 10000, LIFE_STEP = 20000; // 1UP は 10000 点で 1 回、以降 20000 点ごと</code></pre></figure>
 <p>残機が増える点数は定数で決めています。最初は <code>FIRST_LIFE</code> の10000点、それ以降は <code>LIFE_STEP</code> の20000点ごとなので、10000点、30000点、50000点…で残機が1つ増えます。</p>
@@ -127,7 +131,7 @@ const COMBO_STEPS = [3, 7, 12, 18, 25, 33, 42];</code></pre></figure>
   }
 }</code></pre></figure>
 <p>次の残機獲得ラインを <code>nextLife</code> で管理します。ゲーム開始時に <code>FIRST_LIFE</code> を入れておき、ラインを越えるたびに <code>LIFE_STEP</code> を足します。大きな加点で複数のラインをまたいでも処理できるよう <code>while</code> を使います。残機は最大5ですが、満タンでもライン自体は先へ進みます。</p>
-<p>「1UP!」の表示は画面中央ではなく y=430 に出します。中央付近 (y=244〜380) にはウェーブ開始の表示や「WAVE CLEAR!」「PERFECT!」、次のウェーブで始まる攻撃の予告が出るため、文字が重ならない高さにずらしています。</p>
+<p>「1UP!」の表示は画面中央ではなく y=430 に出します。クリア画面では、隊長機のボーナス（y=242）から次の攻撃の予告（y=380）までの各行より下に表示されます。</p>
 <h2 id="section-4">保存する値と表示する値</h2>
 <figure class="code-block"><figcaption><span>game.html · L1128–1156</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1128-L1156">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1128–1156"><code>function readHi() {
   try {

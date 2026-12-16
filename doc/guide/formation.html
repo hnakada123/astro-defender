@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>敵の編隊とウェーブ生成 | ASTRO DEFENDER ソースコード解説</title>
-  <meta name="description" content="50体の相対位置、折り返し、残り数とウェーブに応じた速度、射撃する敵の選び方と、ウェーブが進むと厳しくなる射撃を追います。">
+  <meta name="description" content="4種類の編隊の作り方と、敵の残り数やウェーブに応じて移動と射撃が変わる仕組みを追います。">
   <link rel="stylesheet" href="../guide.css?v=20261216-1">
   <script src="../guide.js?v=20261010-1" defer></script>
   <link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
@@ -69,7 +69,7 @@
 </nav></details>
 <main id="main" class="doc-main">
 <nav class="breadcrumb" aria-label="現在の位置"><a href="../source.html">ソースコード解説</a> / 07 敵の編隊とウェーブ生成</nav>
-<article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 07 · 全23項目</p><h1>敵の編隊とウェーブ生成</h1><p class="lead">50体の相対位置、折り返し、残り数とウェーブに応じた速度、射撃する敵の選び方と、ウェーブが進むと厳しくなる射撃を追います。</p><p class="source-ref">主な参照先：makeWave / form / formBounds / formSpeed / pickShooter / enemyFireInterval / maxEnemyBullets / aimedChance / enemyShot</p></header>
+<article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 07 · 全23項目</p><h1>敵の編隊とウェーブ生成</h1><p class="lead">4種類の編隊の作り方と、敵の残り数やウェーブに応じて移動と射撃が変わる仕組みを追います。</p><p class="source-ref">主な参照先：FORMATIONS / patternFor / createFormation / makeWave / formSpeed / updateEnemyFire</p></header>
 <h2 id="section-1">行と列に共通の原点を足す</h2>
 <figure class="code-block"><figcaption><span>game.html · L866–893</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L866-L893">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L866–893"><code>const ROWS = 5, COLS = 10, CELL_W = 36, CELL_H = 30, DROP = 14;
 const ROW_TYPE = [&quot;a&quot;, &quot;b&quot;, &quot;b&quot;, &quot;c&quot;, &quot;c&quot;];
@@ -99,7 +99,15 @@ function patternFor(n) { return FORMATIONS[(n - 1) % WAVE_CYCLE] ?? null; }
 
 const ACE_THRESHOLDS = [TOTAL, 36, 22]; // 残りの敵数がこの数以下になったら次の小隊が発進
 const ACE_BONUS = 100, ACE_SWEEP = 700;</code></pre></figure>
-<p>通常ウェーブの編隊は5行 × 10列です。敵は行 <code>r</code> と列 <code>c</code> を持ち、共通の原点 <code>form.ox</code>・<code>form.oy</code> を動かすと全体が移動します。編隊の形は列ごとに下げる距離 <code>dy</code> で決めます。ウェーブ1の中央2列は端より56 px下にあるのでV字になります。<code>formationY()</code> は開始後0.62秒かけて編隊を降下させ、描画と当たり判定の両方で同じ高さを使います。各編隊の <code>path</code> に小隊の進路もまとめています。<code>patternFor()</code> は4種類の編隊の次に <code>null</code> を返し、そのウェーブでボスが登場します。</p>
+<p>通常ウェーブの編隊は5行 × 10列です。敵は行 <code>r</code> と列 <code>c</code> を持ち、共通の原点 <code>form.ox</code>・<code>form.oy</code> を動かすと全体が移動します。編隊の形は列ごとに下げる距離 <code>dy</code> で決めます。ウェーブ1の中央2列は端より56 px下にあるのでV字になります。<code>formationY()</code> は開始後0.62秒かけて編隊を降下させ、描画と当たり判定の両方で同じ高さを使います。</p>
+<p><code>FORMATIONS</code> の各要素には、列の高さを決める <code>dy</code> と、<a href="flights.html#squad">隊長機と僚機</a>の進路を計算する <code>path</code> が入っています。<code>patternFor(n)</code> は <code>(n - 1) % WAVE_CYCLE</code> で順に選びます。余りが4のときは <code>null</code> を返し、<code>makeWave()</code> が編隊の代わりに<a href="boss.html">ルミナ</a>を登場させます。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="編隊の形と小隊の進路"><table><thead><tr><th scope="col">編隊（ウェーブ例）</th><th scope="col">小隊の進路</th></tr></thead><tbody>
+<tr><th scope="row">ARROW<br>V字（1・6）</th><td>画面を横切りながら上下に揺れる</td></tr>
+<tr><th scope="row">TWIN WING<br>二山（2・7）</th><td>画面の片側で折り返す</td></tr>
+<tr><th scope="row">CRESCENT<br>三日月（3・8）</th><td>下にふくらむ弧を描く</td></tr>
+<tr><th scope="row">ZIGZAG<br>段違い（4・9）</th><td>上下に大きく波打ちながら横切る</td></tr>
+</tbody></table></div>
+<p><a href="../source.en.html#lab-form" hreflang="en">編隊シミュレーター（英語版）</a>でウェーブ1〜4を選び、列ごとの高さを見比べてみましょう。ウェーブ6では同じV字がウェーブ1より速く動きます。</p>
 <figure class="code-block"><figcaption><span>game.html · L1084–1105</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1084-L1105">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1084–1105"><code>// 編隊とその攻撃の状態をウェーブ単位で作り直す。ボス撃破後も面の種類は変わらない。
 function createFormation(n) {
   return {
@@ -123,7 +131,7 @@ function makeWave() {
   }
   aliveN = aliens.length;</code></pre></figure>
 <h2 id="section-2">生きている敵の端で折り返す</h2>
-<p><code>formBounds()</code> は生存している敵の編隊上の位置から左右端を調べます。飛行中の敵が戻る場所も画面に収まります。画面の端から8 pxの境界を越えたら超過分を戻し、向きを反転して <code>DROP</code> だけ下へ進めます。空になった列を除いて幅を測るため、敵が減ると移動できる範囲が広がります。</p>
+<p><code>moveFormation()</code> は全機が飛行中なら編隊の移動を止めます。1機でも編隊にいれば、<code>formBounds()</code> が生存している敵の編隊上の位置から左右端を調べます。飛行中の敵が戻る場所も画面に収まります。画面の端から8 pxの境界を越えたら超過分を戻し、向きを反転して <code>DROP</code> だけ下へ進めます。空になった列を除いて幅を測るため、敵が減ると移動できる範囲が広がります。</p>
 <h2 id="section-3">残り数で難しさを変える</h2>
 <figure class="code-block"><figcaption><span>game.html · L1888–1896</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1888-L1896">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1888–1896"><code>function formSpeed() {
   const r = aliveN / TOTAL;
@@ -151,7 +159,7 @@ function pickShooter() {
   const bottoms = frontRow();
   return bottoms.length ? alienRect(bottoms[(Math.random() * bottoms.length) | 0]) : null;
 }</code></pre></figure>
-<p><code>pickShooter()</code> は各列で最も下にいる敵を候補にし、そこからランダムに射撃役を選んで、その四角形を返します。突入中の敵はこの候補に入りません。</p>
+<p><code>frontRow()</code> は各列で最も下にいる敵を候補にします。<code>pickShooter()</code> はそこからランダムに射撃役を選んで、その四角形を返します。突入中の敵はこの候補に入りません。</p>
 <figure class="code-block"><figcaption><span>game.html · L2130–2147</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L2130-L2147">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L2130–2147"><code>function updateEnemyFire(dt) {
   form.fireT -= dt;
   const maxEB = maxEnemyBullets();
@@ -170,8 +178,8 @@ function pickShooter() {
     }
   }
 }</code></pre></figure>
-<p><code>form.fireT</code> が0になるたびに1発撃ち、次の発射までの時間を決め直します。間隔はウェーブで決まる基本値に乱数を掛け、さらに敵が減るほど短くします。画面内の敵弾が上限に達しているときは撃ちません。ウェーブ16からは別のタイマー <code>form.volleyT</code> で、ときどき1体が3方向に広がる弾をまとめて撃ちます。3発がすべて上限に収まるときだけ撃つので、上限を超えることはありません。</p>
-<p>編隊内の敵が自機の高さまで到達したり自機と重なると、残機とは別に侵入によるゲームオーバーになります。</p>
+<p>開始バナーが消えて <code>form.fireT</code> が0以下になると、次の発射までの時間を決め直し、射撃役がいれば1発撃ちます。間隔はウェーブで決まる基本値に乱数を掛け、さらに敵が減るほど短くします。画面内の敵弾が上限に達しているときは撃ちません。ウェーブ16からは別のタイマー <code>form.volleyT</code> で、ときどき1体が3方向に広がる弾をまとめて撃ちます。3発がすべて上限に収まるときだけ撃つので、上限を超えることはありません。</p>
+<p><code>checkInvasion()</code> は編隊にいる敵だけを調べます。敵の下端が <code>PLAYER_Y + 8</code>（y=588）に達するか、自機と重なると、残機やシールドがあってもゲームオーバーです。飛行中の敵との接触は<a href="flights.html#section-3">16 編隊から突入する敵</a>で扱います。</p>
 <h2 id="section-5">ウェーブが進むほど射撃が厳しくなる</h2>
 <figure class="code-block"><figcaption><span>game.html · L1852–1871</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1852-L1871">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1852–1871"><code>// ---- 難易度の上がり方 ----
 // 序盤(〜13 ウェーブ)は従来どおりに上がり、その先も 30 ウェーブ前後までゆっくり厳しくなり続ける。
@@ -193,10 +201,18 @@ function enemyShot(x, y, aimed, vx = 0) {
   if (aimed) vx = clamp((player.x - x) * vy / Math.max(60, PLAYER_Y - y), -110, 110);
   eBullets.push({ x, y, w: 3, h: 9, vx, vy, aimed });
 }</code></pre></figure>
-<p>射撃の厳しさは小さな関数に分けてあり、どれも <code>wave</code> だけから値を決めます。発射間隔はウェーブ13までは従来と同じ割合で縮み、その先も30ウェーブ前後まで少しずつ縮みます。画面内の敵弾の上限は、ウェーブ5の7発から4ウェーブごとに1発ずつ増え、最大12発です。</p>
-<div class="table-wrap" tabindex="0" role="region" aria-label="ウェーブごとの射撃の厳しさ"><table><thead><tr><th scope="col">ウェーブ</th><th scope="col">発射間隔の基本値</th><th scope="col">敵弾の上限</th><th scope="col">狙い撃ちの割合</th></tr></thead><tbody><tr><th scope="row">1</th><td>1.15秒</td><td>3発</td><td>0%</td></tr><tr><th scope="row">6</th><td>0.80秒</td><td>7発</td><td>15%</td></tr><tr><th scope="row">13</th><td>0.31秒</td><td>9発</td><td>33%</td></tr><tr><th scope="row">20</th><td>0.25秒</td><td>10発</td><td>50%</td></tr><tr><th scope="row">30</th><td>0.18秒</td><td>12発</td><td>50%</td></tr></tbody></table></div>
-<p>ウェーブ6からは、編隊の弾の一部が自機を狙って斜めに飛びます。<code>enemyShot()</code> は狙い撃ちのとき、撃った瞬間の自機の位置へ届くように横の速さ <code>vx</code> を計算します。自機までの縦の距離を落下の速さで割れば到達までの時間が分かり、その時間で横の距離を進めばよい、という考え方です。横の速さは避けられるよう毎秒110 pxまでに制限します。狙い撃ちの弾は <code>aimed</code> を持ち、画面では赤く描いて、まっすぐ落ちる黄色の弾と見分けられるようにしています。</p>
-<p>新しい攻撃が始まるウェーブ（6・11・16）とボスのレベルが上がるウェーブ（10・15・20）は <code>WAVE_NEWS</code> にまとめてあり、その直前のウェーブクリア画面で予告します（「<a href="upgrades.html">14 ウェーブクリアと次のウェーブ</a>」）。</p>
+<p>表は通常ウェーブでの <code>enemyFireInterval()</code>、<code>maxEnemyBullets()</code>、<code>aimedChance()</code> の値です。基本間隔は乱数や生存数による補正前の値で、狙撃率は編隊の単発射撃が自機を狙う確率です。編隊と突入機は敵弾の上限を共有します。5の倍数のウェーブではルミナが独自のタイマーで攻撃します。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="通常ウェーブの射撃"><table><thead><tr><th scope="col">ウェーブ</th><th scope="col">基本間隔</th><th scope="col">弾数上限</th><th scope="col">狙撃率</th></tr></thead><tbody>
+<tr><th scope="row">1</th><td>1.15秒</td><td>3発</td><td>0%</td></tr>
+<tr><th scope="row">6</th><td>0.80秒</td><td>7発</td><td>15%</td></tr>
+<tr><th scope="row">11</th><td>0.45秒</td><td>8発</td><td>27.5%</td></tr>
+<tr><th scope="row">13</th><td>0.31秒</td><td>9発</td><td>32.5%</td></tr>
+<tr><th scope="row">16</th><td>0.279秒</td><td>9発</td><td>40%</td></tr>
+<tr><th scope="row">21</th><td>0.244秒</td><td>11発</td><td>50%</td></tr>
+<tr><th scope="row">31</th><td>0.18秒</td><td>12発</td><td>50%</td></tr>
+</tbody></table></div>
+<p>ウェーブ6からは、編隊の弾の一部が自機を狙って斜めに飛びます。<code>enemyShot()</code> は狙い撃ちのとき、撃った瞬間の自機の位置へ届くように横の速さ <code>vx</code> を計算します。自機までの縦の距離を落下の速さで割れば到達までの時間が分かり、その時間で横の距離を進めばよい、という考え方です。横の速さは避けられるよう毎秒110 pxまでに制限します。<code>aimed</code> が <code>true</code> の弾は赤く描きます。3方向弾は左右の弾も含めてすべて黄色です。</p>
+<p>初めてのボス戦（5）、新しい攻撃が始まるウェーブ（6・11・16）、ルミナの攻撃が変わるウェーブ（10・15・20）の予告は <code>WAVE_NEWS</code> にまとめてあり、その直前のウェーブクリア画面で予告します（「<a href="upgrades.html">14 ウェーブクリアと次のウェーブ</a>」）。</p>
 <aside class="exercise"><strong>確かめてみよう</strong><p><code>formBounds()</code> の中で <code>homeRectInto()</code> を <code>alienRectInto()</code> に変えると、小隊が画面の端まで飛んだときに何が起きるでしょう。続けて、<code>enemyShot()</code> で <code>player.x = 200</code>、<code>x = 100</code>、<code>y = 200</code> のときの狙い撃ちの弾が、自機の高さで x=200 に届くことを計算で確かめてください。</p>
 </aside>
 </article>

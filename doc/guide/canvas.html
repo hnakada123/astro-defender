@@ -69,7 +69,7 @@
 </nav></details>
 <main id="main" class="doc-main">
 <nav class="breadcrumb" aria-label="現在の位置"><a href="../source.html">ソースコード解説</a> / 04 Canvas の座標と描画</nav>
-<article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 04 · 全23項目</p><h1>Canvas の座標と描画</h1><p class="lead">内部座標と表示サイズの違い、文字描画、重ねる順序を確認します。</p><p class="source-ref">主な参照先：W / H / canvasX / dotScale / drawTextOn / draw</p></header>
+<article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 04 · 全23項目</p><h1>Canvas の座標と描画</h1><p class="lead">内部座標と表示サイズの違い、文字描画、重ねる順序を確認します。</p><p class="source-ref">主な参照先：W / H / canvasX / dotScale / drawTextOn / drawLabel / draw</p></header>
 <h2 id="section-1">内部は480 × 640、見た目の大きさはCSS</h2>
 <figure class="code-block"><figcaption><span>game.html · L87–89</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L87-L89">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L87–89"><code>const W = 480, H = 640;
 const cvs = document.getElementById(&quot;game&quot;);
@@ -121,6 +121,28 @@ function drawTextOn(g, s, x, y, o = {}) {
 }</code></pre></figure>
 <p>Canvas に描いた文字は DOM の文章とは別です。このゲームでは英数字と記号を、文字表から作ったドット文字（「<a href="sprites.html">05 文字列からドット絵を作る</a>」）の長方形として描きます。文字の大きさ <code>size</code> から <code>dotScale()</code> でドット1個の大きさを整数倍で決め、1文字6ドットぶんずつ右へ進めます。中央揃えや右揃えのために先に文全体の幅を計算し、左端と基準線の座標を整数にそろえるので、点がにじみません。長方形はすべて1本のパスに加えてから <code>fill()</code> で一度に塗ります。タイトルロゴのように光彩 (<code>shadowBlur</code>) を付けるときも、光彩が文全体に1回だけかかります。</p>
 <p>ドット文字にない文字、つまり日本語を含む文は、全体をシステムのフォント <code>SYSTEM_FONT</code> で <code>fillText()</code> により描きます。英字だけドット文字にすると、日本語より小さく見えて行の大きさがそろわないためです。<code>SYSTEM_FONT</code> は CSS と同じく、英字の字形が整った等幅フォントを OS ごとに選ぶ並びです。<code>drawText()</code> はこの関数へ本画面の <code>ctx</code> を渡す薄い窓口になっています。</p>
+<h2 id="label">繰り返し表示する文字を画像にする</h2>
+<p>画面上部の「SCORE」は毎フレーム同じ形です。<code>drawLabel()</code> は初回に <code>drawTextOn()</code> で文字を画像にし、<code>labelImages</code> に保存します。倍率・字間・色・文字列が同じなら、表示位置や揃え方が違っても同じ画像を貼れます。</p>
+<figure class="code-block"><figcaption><span>game.html · L2505–2523</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L2505-L2523">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L2505–2523"><code>// 種類の限られたラベルだけを画像化する。得点やポップアップには従来の drawText を使う。
+// 画面揺れの間は小数座標で画像を補間すると輪郭が変わるので、直接描く。
+const labelImages = new Map();
+const GLYPH_ROWS = Math.max(...FONT_SHEETS.map(([, rows]) =&gt; rows.length));
+function drawLabel(s, x, y, o = {}) {
+  if (shake &gt; 0 || !s) return drawText(s, x, y, o);
+  const k = dotScale(o.size || 13), gap = o.spacing || 0;
+  const key = `${k}:${gap}:${o.color}:${s}`;
+  let img = labelImages.get(key);
+  if (!img) {
+    // 日本語を含む行はシステムフォントの幅・ベースラインをそのまま使う。
+    for (const ch of s) if (!GLYPHS.has(ch)) return drawText(s, x, y, o);
+    const w = s.length * (GLYPH_ADVANCE * k + gap) - k - gap;
+    img = prerender(w, GLYPH_ROWS * k, g =&gt; drawTextOn(g, s, 0, GLYPH_H * k, { ...o, align: &quot;left&quot; }));
+    labelImages.set(key, img);
+  }
+  const left = o.align === &quot;left&quot; ? x : o.align === &quot;right&quot; ? x - img.width : x - img.width / 2;
+  ctx.drawImage(img, Math.round(left), Math.round(y) - GLYPH_H * k);
+}</code></pre></figure>
+<p>一方、得点の数字は頻繁に変わるので <code>drawText()</code> で直接描きます。日本語を含む行や画面が揺れている間も直接描きます。ほかの画像を再利用する例は<a href="effects.html">17 演出と描画の高速化</a>で紹介します。</p>
 <h2 id="section-4">後で描くものが手前になる</h2>
 <p><code>draw()</code> は背景、ゲーム内の物体、HUD、画面中央の案内の順に重ねます。いちばん下の星雲の画像は不透明で画面全体を覆うので、前のフレームの絵はこれで塗り隠されます。画面を揺らすときだけは画像がずれて端に隙間ができるため、先に下地の色で全面を塗ります。<code>ctx.save()</code> と <code>ctx.restore()</code> は座標変換などの描画設定を保存・復元するためのもので、ゲームの状態や画像そのものを保存する命令ではありません。</p>
 <aside class="exercise"><strong>確かめてみよう</strong><p>ゲーム画面のCSS幅を変えても、自機がポインターを追う位置が合うか確認してください。<code>canvasX()</code> が「見えている幅」と「内部の幅」をつないでいます。</p>

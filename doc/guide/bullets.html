@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>弾の移動と衝突の順序 | ASTRO DEFENDER ソースコード解説</title>
-  <meta name="description" content="配列の逆順走査、弾が消える条件、シールドとミスの分岐を説明します。">
+  <meta name="description" content="移動前後の座標から命中する相手を選び、弾の相殺から被弾までの処理を追います。">
   <link rel="stylesheet" href="../guide.css?v=20261216-1">
   <script src="../guide.js?v=20261010-1" defer></script>
   <link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
@@ -69,7 +69,7 @@
 </nav></details>
 <main id="main" class="doc-main">
 <nav class="breadcrumb" aria-label="現在の位置"><a href="../source.html">ソースコード解説</a> / 09 弾の移動と衝突の順序</nav>
-<article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 09 · 全23項目</p><h1>弾の移動と衝突の順序</h1><p class="lead">配列の逆順走査、弾が消える条件、シールドとミスの分岐を説明します。</p><p class="source-ref">主な参照先：moveProjectiles / contactTime / resolvePlayerShots / resolveEnemyShots</p></header>
+<article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 09 · 全23項目</p><h1>弾の移動と衝突の順序</h1><p class="lead">移動前後の座標から命中する相手を選び、弾の相殺から被弾までの処理を追います。</p><p class="source-ref">主な参照先：moveProjectiles / contactTime / resolvePlayerShots / resolveEnemyShots</p></header>
 <h2 id="section-1">弾は位置と速度を持つオブジェクト</h2>
 <figure class="code-block"><figcaption><span>game.html · L2181–2192</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L2181-L2192">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L2181–2192"><code>function moveProjectiles(dt) {
   for (const p of pBullets) {
@@ -84,7 +84,7 @@
   }
 }</code></pre></figure>
 <p>自弾は毎秒 <code>SHOT_SPEED</code> = 600 pxで上へ進み、横方向の速度がある弾は xも変化します。画面外へ出たら削除対象です。敵弾は各オブジェクトの <code>vy</code>、必要なら <code>vx</code> を使って進めます。ルミナの扇状の弾や、自機を狙って斜めに飛ぶ狙い撃ちの弾（赤く描く <code>aimed</code> の弾）が <code>vx</code> を持ちます（「<a href="formation.html">07 敵の編隊とウェーブ生成</a>」）。</p>
-<p>0.05秒の間に自弾は30px上がり、毎秒200pxの敵弾は10px下がります。例えば自弾の上端がy=300、敵弾の上端がy=276なら、次に描くときには自弾の下端がy=284、敵弾の上端がy=286になり、すでにすれ違っています。<code>contactTime()</code> は相手を基準にした移動を調べ、横と縦で重なる時間帯が共通する場合に最初の接触時刻を返します。接触しなければ <code>Infinity</code> です。</p>
+<p>0.05秒の間に自弾は30px上がり、毎秒200pxの敵弾は10px下がります。例えば自弾の上端がy=300、敵弾の上端がy=276なら、次に描くときには自弾の下端がy=284、敵弾の上端がy=286になり、すでにすれ違っています。<code>contactTime()</code> は相手を基準にした移動を調べ、横と縦で重なる時間帯が共通する場合に最初の接触時刻を返します。接触しなければ <code>Infinity</code> です。横位置が同じなら、初めの隙間は <code>300 - (276 + 9) = 15</code> px、互いに近づく距離は40 pxです。このフレームの <code>15 / 40 = 0.375</code> の時点で接触します。</p>
 <figure class="code-block"><figcaption><span>game.html · L995–1016</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L995-L1016">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L995–1016"><code>function contactTime(a, b, startB = b.previous ?? b) {
   const startA = a.previous ?? a;
   const x = startA.x - startB.x, y = startA.y - startB.y;
@@ -120,8 +120,22 @@
     pBullets.splice(i, 1);
   }
 }</code></pre></figure>
-<div class="table-wrap" tabindex="0" role="region" aria-label="順番・自弾の処理"><table><thead><tr><th scope="col">順番</th><th scope="col">自弾の処理</th></tr></thead><tbody><tr><th scope="row">1</th><td>画面外かどうかを調べる</td></tr><tr><th scope="row">2</th><td>敵弾と相殺する</td></tr><tr><th scope="row">3</th><td>ボーナス円盤、ボスとの衝突を調べる</td></tr><tr><th scope="row">4</th><td>通常の敵に当たれば撃破し、弾を消す</td></tr></tbody></table></div>
-<p>同じ種類の相手が進路上に複数いれば、最初に重なる相手を選びます。衝突した弾は配列から取り除きます。連結ビームも通常弾と同じく、最初に当たった1体を倒した時点で消え、貫通はしません。自機の弾はバリアを調べないので、通常弾・3方向ショット・連結ビームのどれも自陣のバリアを素通りします。バリアを削るのは敵弾と、重なった敵だけです。合体レーザーは別の処理です。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="順番・自弾の処理"><table><thead><tr><th scope="col">順番</th><th scope="col">自弾の処理</th></tr></thead><tbody><tr><th scope="row">1</th><td>画面外かどうかを調べる</td></tr><tr><th scope="row">2</th><td>敵弾と相殺する</td></tr><tr><th scope="row">3</th><td>円盤、ルミナの降下中の星、ルミナ本体の順に調べる</td></tr><tr><th scope="row">4</th><td>通常の敵に当たれば撃破し、弾を消す</td></tr></tbody></table></div>
+<p>同じ種類の相手が進路上に複数いれば、<code>interceptBullet()</code> や <code>hitAlien()</code> が最初に重なる相手を選びます。通常の敵に同時に当たる場合は、編隊の行、次に列の小さい方が優先です。衝突した弾は配列から取り除きます。連結ビームも通常弾と同じく、最初に当たった1体を倒した時点で消え、貫通はしません。自機の弾はバリアを調べないので、通常弾・3方向ショット・連結ビームのどれも自陣のバリアを素通りします。バリアを削るのは敵弾と、重なった敵だけです。合体レーザーは別の処理です。</p>
+<p>敵弾を処理する <code>resolveEnemyShots()</code> は、地面や画面外へ出た弾と、<a href="barriers.html#section-2">バリアに当たった弾</a>を先に除きます。残った弾と自機の移動を <code>contactTime()</code> で比べるため、自機が横切ったときも途中の衝突を検出できます。</p>
+<figure class="code-block"><figcaption><span>game.html · L2235–2247</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L2235-L2247">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L2235–2247"><code>function resolveEnemyShots(previousPlayer) {
+  const ship = playerRect();
+  for (let i = eBullets.length - 1; i &gt;= 0; i--) {
+    const b = eBullets[i];
+    if (b.y + b.h &gt; GROUND_Y) spawnBurst(b.x + 1, GROUND_Y, &quot;#ffd24d&quot;, 5, 60);
+    else if (b.x &gt;= -20 &amp;&amp; b.x &lt;= W + 20 &amp;&amp; !barrierHit(b, 1)) {
+      if (!player.alive || player.inv &gt; 0 || contactTime(b, ship, previousPlayer) === Infinity) continue;
+      damagePlayer();
+      if (state !== &quot;play&quot;) return; // hitPlayer が全弾を消去済み。
+    }
+    eBullets.splice(i, 1);
+  }
+}</code></pre></figure>
 <h2 id="section-3">削除しながら調べるなら後ろから</h2>
 <p><code>splice(i, 1)</code> は要素を消し、後ろの要素を前へ詰めます。前から進むループだと、詰まってきた要素を飛ばすことがあります。末尾から先頭へ調べれば、まだ調べていない要素の位置は変わりません。</p>
 <h2 id="section-4">シールドと残機減少を分ける</h2>

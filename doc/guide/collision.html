@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>四角形の当たり判定 | ASTRO DEFENDER ソースコード解説</title>
-  <meta name="description" content="4つの不等式で重なりを調べ、絵とは別に衝突範囲を定義します。">
+  <meta name="description" content="四角形の重なりと、フレームの間にすれ違う弾の当たり判定を比べます。">
   <link rel="stylesheet" href="../guide.css?v=20261216-1">
   <script src="../guide.js?v=20261010-1" defer></script>
   <link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
@@ -69,12 +69,15 @@
 </nav></details>
 <main id="main" class="doc-main">
 <nav class="breadcrumb" aria-label="現在の位置"><a href="../source.html">ソースコード解説</a> / 06 四角形の当たり判定</nav>
-<article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 06 · 全23項目</p><h1>四角形の当たり判定</h1><p class="lead">4つの不等式で重なりを調べ、絵とは別に衝突範囲を定義します。</p><p class="source-ref">主な参照先：hit / playerRect / alienRectInto / SCRATCH</p></header>
+<article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 06 · 全23項目</p><h1>四角形の当たり判定</h1><p class="lead">四角形の重なりと、フレームの間にすれ違う弾の当たり判定を比べます。</p><p class="source-ref">主な参照先：hit / contactTime / playerRect / alienRectInto / SCRATCH</p></header>
 <h2 id="section-1">左右・上下の4条件をすべて満たす</h2>
 <figure class="code-block"><figcaption><span>game.html · L97–97</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L97-L97">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L97–97"><code>const hit = (a, b) =&gt; a.x &lt; b.x + b.w &amp;&amp; a.x + a.w &gt; b.x &amp;&amp; a.y &lt; b.y + b.h &amp;&amp; a.y + a.h &gt; b.y;</code></pre></figure>
 <p><code>x</code> と <code>y</code> は四角形の左上、<code>w</code> と <code>h</code> は幅と高さです。Aの左がBの右より左、Aの右がBの左より右、さらに上下でも同じ条件を満たしたら重なっています。回転しない四角形による判定を AABB 判定と呼びます。</p>
 <section class="lab" data-lab="hit"><h3>実験：四角形を重ねる</h3><p>Aを左右に動かします。スライダーは矢印キーでも操作できます。</p><label for="hit-x">四角形Aのx座標</label><input id="hit-x" type="range" min="0" max="296" value="90"><canvas width="360" height="200" role="img" aria-label="移動できる四角形Aと固定された四角形B">Aの右端がBの左端を超えると重なります。</canvas><output for="hit-x" aria-live="polite"></output><noscript>A.x が127〜269なら重なります。操作にはJavaScriptが必要です。</noscript></section><aside class="note"><strong>読み解くポイント</strong><p>比較は <code>&lt;</code> と <code>&gt;</code> なので、辺がぴったり触れるだけなら false です。見た目の光彩は当たり判定に含めません。</p>
 </aside>
+<h2 id="moving">フレームの間にすれ違う弾を調べる</h2>
+<p><code>hit()</code> が調べるのは、ある瞬間の重なりです。カプセルを拾うときはこの判定を使います。速い弾どうしは、前のフレームでも次のフレームでも離れているのに、途中で重なることがあります。</p>
+<p>そこで <code>contactTime()</code> は移動前を0、移動後を1とし、横方向と縦方向で重なる時間帯をそれぞれ求めます。例えば横で0.2〜0.6、縦で0.4〜0.8なら、両方が重なる区間の始まりは0.4です。共通の区間がなければ <code>Infinity</code> を返します。<a href="bullets.html#section-1">09 弾の移動と衝突の順序</a>で実際の計算を追います。</p>
 <h2 id="section-2">当たり判定の四角形を作る</h2>
 <figure class="code-block"><figcaption><span>game.html · L1024–1024</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1024-L1024">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1024–1024"><code>function playerRect() { return { x: player.x - 13, y: PLAYER_Y, w: 26, h: 16 }; }</code></pre></figure>
 <figure class="code-block"><figcaption><span>game.html · L1035–1055</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1035-L1055">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1035–1055"><code>function formationY() {
@@ -98,7 +101,7 @@ function alienRectInto(a, out) {
   out.h = a.flight.leader ? ACE_IMG.height : t.h;
   return out;
 }</code></pre></figure>
-<p>自機の判定は幅26、高さ16の本体だけです。敵は編隊内なら行・列と列ごとの高さの差 <code>dy</code> から、飛行中なら <code>flight</code> の座標から判定範囲を作ります。この関数を共通にすることで、飛び方が変わっても弾の判定を共用できます。</p>
+<p>自機の判定は幅26、高さ16の本体だけです。敵は編隊内なら行・列と列ごとの高さの差 <code>dy</code> から、飛行中なら <code>flight</code> の座標から判定範囲を作ります。金の隊長機は飛行中だけ <code>ACE_IMG</code> の幅30、高さ18を使います。この関数を共通にすることで、飛び方が変わっても弾の判定を共用できます。</p>
 <h2 id="section-3">計算途中のオブジェクトを再利用する</h2>
 <p>弾と敵の組み合わせを調べる処理では、<code>SCRATCH</code> に結果を書き込みます。大量の一時オブジェクトを作らないための工夫です。次の呼び出しで上書きされるため、保存せずその場で使います。独立した結果が必要な箇所では <code>alienRect()</code> を使います。</p>
 <aside class="exercise"><strong>確かめてみよう</strong><p>スライダーを126にすると、Aの右端は190になり、Bの左端に接します。127にしたときと判定を比べてください。</p>

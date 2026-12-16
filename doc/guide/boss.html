@@ -82,6 +82,17 @@
   };
 }</code></pre></figure>
 <p>体力はウェーブ5で186、10で198、15で210、20以降は222です。<code>t</code> は触手やまばたきのアニメーションに、<code>motion</code> は泳ぐ位置の計算に使います。ひるんでいる間は後者だけを止めるので、表情は動き続け、復帰時も同じ横位置から泳ぎ出します。</p>
+<p>横位置は画面の中心から左右125 pxの範囲を往復します。星が出ている間は <code>motion</code> の進みが通常の0.16倍になり、ひるむと横移動が止まって y=234 に近づきます。第2形態で星が出ていないときは通常の1.3倍で泳ぎます。</p>
+<figure class="code-block"><figcaption><span>game.html · L1431–1440</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1431-L1440">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1431–1440"><code>  if (b.stun &gt; 0) {
+    b.stun = Math.max(0, b.stun - dt);
+    b.y += (234 - b.y) * Math.min(1, dt * 7);
+    return;
+  }
+  // 予告中も本体は泳ぎ、攻撃地点だけ固定。
+  // 星が自動的に射線に入らないよう、射出中は本体がゆっくり漂う。
+  b.motion += dt * (b.star ? 0.16 : b.enraged ? 1.3 : 1);
+  b.x = 240 + 125 * Math.sin(b.motion * 0.94);
+  b.y += (176 + 25 * Math.sin(b.motion * 1.7) - b.y) * Math.min(1, dt * 5);</code></pre></figure>
 <h2 id="section-2">金の星を撃ち返す</h2>
 <figure class="shot"><img src="../img/boss.png" alt="ルミナの横に金の星が落ちてくる。" width="960" height="1280" loading="lazy"><figcaption>星を出すと本体の横移動が遅くなります。自機を星の下へ動かして撃ち返しましょう。</figcaption></figure>
 <p>通常弾と連結砲の弾は <code>hitBoss()</code> で先に星を調べます。レーザーは <code>updateLaser()</code> で同じ <code>reflectStar()</code> を呼びます。星の中心から各方向に18 pxずつ取った四角形に重なると、<code>back</code> を true にし、その瞬間の位置を記録します。</p>
@@ -161,7 +172,7 @@
   beep({ f0: 370, f1: 700, dur: 0.32, type: &quot;square&quot;, vol: 0.055 });
 }</code></pre></figure>
 <figure class="shot"><img src="../img/bosstwin.png" alt="赤くなったルミナが2本の触手の攻撃地点を予告している。" width="960" height="1280" loading="lazy"><figcaption>体力が半分になると2本目の触手が加わり、予告が1.05秒から0.9秒に短くなります。</figcaption></figure>
-<p>予告後の0.34秒間は、触手の中心と自機の中心の横の距離が、触手の半幅24 pxと自機の半幅13 pxの合計より小さいと被弾します。扇状の弾は前半5発、後半7発で、Lv.3から各2発増えます。Lv.4からLv.6までは攻撃の合間に <code>attackT</code> を速く減らします。予告とひるみは別のタイマーです。</p>
+<p>予告後の0.34秒間は、触手の中心と自機の中心の横の距離が、触手の半幅24 pxと自機の半幅13 pxの合計より小さいと被弾します。扇状の弾は前半5発、後半7発で、Lv.3から各2発増えます。攻撃の合間に <code>attackT</code> を減らす速さはLv.4で1.1倍、Lv.5で1.2倍、Lv.6以降で1.3倍です。予告とひるみは別のタイマーです。</p>
 <h2 id="section-5">ボムと撃破後の処理</h2>
 <p>ボムは触手の予告と攻撃を止め、降下中の星を消して5ダメージを与えます。撃ち返した星は残ります。ルミナの体力が0になると、撃破点（1400＋ウェーブ番号×100）を加え、ボムを最大3個まで1個補給し、敵弾とボスを消します。最後は通常の<a href="upgrades.html">ウェーブクリア判定</a>に合流します。</p>
 <aside class="exercise"><strong>確かめてみよう</strong><p>第2形態で自機が x=240 にいるとき、2本目の触手はどこを狙うでしょう。2本の中心の間隔146 pxから左右37 pxずつを引き、自機の中心が安全に入れる範囲を求めてみましょう。</p></aside>
