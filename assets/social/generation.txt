@@ -16,6 +16,9 @@ In a second terminal, run the Chromium commands from the repository root at a sc
   chromium --headless --hide-scrollbars --window-size=1200,630 --screenshot=assets/social/og-ja.png "http://127.0.0.1:8000/assets/social/card.html"
   chromium --headless --hide-scrollbars --window-size=1200,630 --screenshot=assets/social/og-en.png "http://127.0.0.1:8000/assets/social/card.html?lang=en"
 
-After replacing the images, change the ?v=date-number at the end of every og:image URL (index.html, game.html, game.en.html, doc/index.html, doc/index.en.html), so that X does not reuse its cached copy of the old image.
+After replacing the images, change the ?v=date-number in both of these, so that X does not reuse the card it saved for the old image:
+  - every og:image URL (index.html, game.html, game.en.html, doc/index.html, doc/index.en.html)
+  - the page URL in every link for posting on X (the same pages except game.en.html; game.html also has them in SHARE). X saves cards by page URL, so a new image URL alone is not enough.
+The source code guides quote the link in game.html (doc/guide/architecture.html, doc/source.en.html). Run the tests to check that nothing was missed.
 
 The Silkscreen font comes from ../fonts/ (SIL Open Font License 1.1). Japanese text uses the system's Noto Sans CJK JP.
