@@ -14,6 +14,21 @@ test("local preview instructions bind the HTTP server to loopback", () => {
   }
 });
 
+// X はページの URL ごとにカードを保存する。画像だけを替えると、投稿リンクから旧いカードが出続ける。
+test("links for posting on X change together with the card images", () => {
+  const versions = new Set();
+  for (const page of ["index.html", "game.html", "game.en.html", "doc/index.html", "doc/index.en.html"]) {
+    const html = read(page);
+    const urls = [html.match(/property="og:image" content="([^"]+)"/)[1]];
+    for (const [, url] of html.matchAll(/intent\/post\?[^"`]*?\burl=(https[^"`]+)"/g)) urls.push(decodeURIComponent(url));
+    for (const [, url] of html.matchAll(/\burl: "(https[^"]+)"/g)) urls.push(url);
+    assert.equal(urls.length, { "game.html": 4, "game.en.html": 1 }[page] ?? 2, page);
+    for (const url of urls) versions.add(new URL(url).searchParams.get("v"));
+  }
+  assert.equal(versions.size, 1, [...versions].join(", "));
+  assert.match([...versions][0], /^\d{8}-\d+$/);
+});
+
 test("the English sprite workshop limits input before padding the rows", () => {
   const html = read("doc/source.en.html");
   const textarea = html.match(/<textarea\b[^>]*\bid="sl-rows"[^>]*>/)[0];

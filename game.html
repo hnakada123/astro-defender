@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; script-src 'sha256-+iTfiMhmFSLrcug6LbCeAahUp1gmZq57oPi8KUs3T5g=' 'sha256-2qyg7nLZTGCmaNCNL4TAkmQT6Ga15V7H8uMqjqtfeaU='; style-src 'sha256-/fiXcsd5IIKfnd1LlA52E91nRXke0RZ1/u8IlYbtyCk='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; script-src 'sha256-+iTfiMhmFSLrcug6LbCeAahUp1gmZq57oPi8KUs3T5g=' 'sha256-xdsu6CsD4auMCZx1ZtCykQ13mXCdi2nhP3DVJSOk88M='; style-src 'sha256-/fiXcsd5IIKfnd1LlA52E91nRXke0RZ1/u8IlYbtyCk='">
 <script data-frame-guard>if (self !== top) { document.documentElement.hidden = true; document.documentElement.inert = true; location.replace("about:blank"); }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ASTRO DEFENDER</title>
@@ -75,7 +75,7 @@
 <p class="hint" id="hint"></p>
 <p class="site-link">
   <a href="https://hnakada123.github.io/astro-defender/">hnakada123.github.io/astro-defender</a>
-  <a id="shareLink" href="https://x.com/intent/post?url=https%3A%2F%2Fhnakada123.github.io%2Fastro-defender%2Fgame.html" target="_blank" rel="noopener noreferrer"><svg role="img" aria-label="X" viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span id="shareLabel">でポスト</span></a>
+  <a id="shareLink" href="https://x.com/intent/post?url=https%3A%2F%2Fhnakada123.github.io%2Fastro-defender%2Fgame.html%3Fv%3D20261216-1" target="_blank" rel="noopener noreferrer"><svg role="img" aria-label="X" viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span id="shareLabel">でポスト</span></a>
 </p>
 
 <script>
@@ -167,10 +167,10 @@ const STRINGS = {
 };
 
 // X への投稿リンクの文言と共有する URL。英語は英語のカード画像を出す入口 game.en.html を共有する
-// (開くと ?lang=en 付きの game.html へ移る)。画面に描く文言ではないので STRINGS とは分けておく。
+// (開くと ?lang=en 付きの game.html へ移る)。X は URL ごとにカードを保存するので、カード画像を替えたら ?v= も変える。
 const SHARE = {
-  ja: { label: "でポスト", text: "ブラウザで遊べるネオンアーケードシューティング「ASTRO DEFENDER」", url: "https://hnakada123.github.io/astro-defender/game.html" },
-  en: { label: "Post", text: "ASTRO DEFENDER — a neon arcade shooter you can play in your browser", url: "https://hnakada123.github.io/astro-defender/game.en.html" },
+  ja: { label: "でポスト", text: "ブラウザで遊べるネオンアーケードシューティング「ASTRO DEFENDER」", url: "https://hnakada123.github.io/astro-defender/game.html?v=20261216-1" },
+  en: { label: "Post", text: "ASTRO DEFENDER — a neon arcade shooter you can play in your browser", url: "https://hnakada123.github.io/astro-defender/game.en.html?v=20261216-1" },
 };
 
 function detectLang() {
