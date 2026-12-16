@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; script-src 'sha256-+iTfiMhmFSLrcug6LbCeAahUp1gmZq57oPi8KUs3T5g=' 'sha256-8r1I6U7gzfqx5apTc/Cg8GFnF8ddF77HZwtAzaQJIfE='; style-src 'self' 'sha256-fgQetadJglYYKB1pXDGGaodK3QA8N5DkW8AdF9c04cg='">
+<script data-frame-guard>if (self !== top) { document.documentElement.hidden = true; document.documentElement.inert = true; location.replace("about:blank"); }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ASTRO DEFENDER Source Code Guide</title>
 <meta name="description" content="A beginner-friendly, chapter-by-chapter walkthrough of the game.html behind ASTRO DEFENDER, a neon arcade shooter that runs in the browser.">
@@ -31,6 +33,13 @@ strong { color: #fff; }
 em { font-style: normal; color: var(--yellow); }
 kbd { display: inline-block; min-width: 1.8em; padding: 0 .45em; border: 1px solid #5d6bb8; border-bottom-width: 3px; border-radius: 5px; background: #0d1130; color: var(--yellow); font: 600 .82em/1.8 var(--mono); text-align: center; }
 .mono { font-family: var(--mono); font-size: .9em; }
+.example-label { color: var(--label); }
+.lab .lab-intro { margin-bottom: 10px; }
+#bl-cv { width: 240px; height: 120px; }
+.swatch.wide { background: #61e8ff; }
+.swatch.rapid { background: #ffe066; }
+.swatch.shield { background: #7dff7a; }
+.swatch.beam { background: #c5a3ff; }
 .swatch { display: inline-block; width: .9em; height: .9em; margin-right: .4em; vertical-align: -.1em; border: 1px solid rgba(0, 0, 0, .25); border-radius: 3px; }
 
 /* ---------- notes ---------- */
@@ -213,7 +222,7 @@ td.mono { font-size: .86em; }
   <div class="box try"><span class="lbl"><span class="kind">TRY IT</span></span><p>Hands-on exercises. The <strong>labs</strong> (marked LAB) run right here in the page.</p></div>
 
   <h3>Reading the code blocks</h3>
-  <p>A code block labeled <span class="mono" style="color:var(--label)">game.html</span> with a range like <span class="mono" style="color:var(--label)">L344–357</span>
+  <p>A code block labeled <span class="mono example-label">game.html</span> with a range like <span class="mono example-label">L344–357</span>
     is a verbatim excerpt from the real source, and the numbers are the real line numbers. Open <code>game.html</code> in your editor and jump to those lines as you read.
     Unnumbered blocks contain examples or terminal commands.</p>
 
@@ -736,7 +745,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 
   <div class="lab" id="lab-sprite">
     <div class="lbl"><span class="kind">LAB</span>Sprite workshop</div>
-    <p style="margin-bottom:10px">Edit the pattern on the left and the result of <code>makeSprite</code> and <code>withGlow</code> (the game’s own functions) appears on the right. <code>X</code> paints, <code>.</code> is transparent. Use up to 24 columns and 16 rows.</p>
+    <p class="lab-intro">Edit the pattern on the left and the result of <code>makeSprite</code> and <code>withGlow</code> (the game’s own functions) appears on the right. <code>X</code> paints, <code>.</code> is transparent. Use up to 24 columns and 16 rows.</p>
     <div class="cols">
       <div>
         <div class="row">
@@ -913,7 +922,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 
   <div class="lab" id="lab-hit">
     <div class="lbl"><span class="kind">LAB</span>Collision playground</div>
-    <p style="margin-bottom:10px">Move the red rectangle with the mouse (or your finger) and watch the four conditions change.</p>
+    <p class="lab-intro">Move the red rectangle with the mouse (or your finger) and watch the four conditions change.</p>
     <div class="cols">
       <canvas id="hl-cv" width="360" height="220" aria-label="collision demo"></canvas>
       <div>
@@ -1151,7 +1160,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 
   <div class="lab" id="lab-form">
     <div class="lbl"><span class="kind">LAB</span>Formation simulator</div>
-    <p style="margin-bottom:10px">Choose waves 1–4 to compare the shapes, then try wave 6 to see ARROW at a higher speed. Reduce the number of survivors to see the step indicator flash faster. This demo keeps the survivors in formation and loops back to the top. See <a href="#s16">chapter 16</a> for the solo and squad flights.</p>
+    <p class="lab-intro">Choose waves 1–4 to compare the shapes, then try wave 6 to see ARROW at a higher speed. Reduce the number of survivors to see the step indicator flash faster. This demo keeps the survivors in formation and loops back to the top. See <a href="#s16">chapter 16</a> for the solo and squad flights.</p>
     <canvas id="fl-cv" class="px" width="480" height="290" aria-label="Moving formation with adjustable wave and survivor count"></canvas>
     <div class="row">
       <label>alive <input type="range" id="fl-alive" min="1" max="50" value="50"> <b id="fl-alive-v">50</b></label>
@@ -1625,9 +1634,9 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 
   <div class="lab" id="lab-barrier">
     <div class="lbl"><span class="kind">LAB</span>Shoot a barrier</div>
-    <p style="margin-bottom:10px">Each press drops a bullet straight down at a random position. The demo checks one pixel at a time on an enlarged grid. In the game, <code>barrierHit()</code> checks the entire path of a bullet within a frame, including diagonal movement.</p>
+    <p class="lab-intro">Each press drops a bullet straight down at a random position. The demo checks one pixel at a time on an enlarged grid. In the game, <code>barrierHit()</code> checks the entire path of a bullet within a frame, including diagonal movement.</p>
     <div class="row">
-      <canvas id="bl-cv" class="px" width="240" height="120" aria-label="barrier demo" style="width:240px;height:120px"></canvas>
+      <canvas id="bl-cv" class="px" width="240" height="120" aria-label="barrier demo"></canvas>
       <div>
         <div class="row"><button type="button" id="bl-shoot">shoot from above</button><button type="button" id="bl-reset">rebuild</button></div>
         <p class="out" id="bl-info"></p>
@@ -1891,10 +1900,10 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
   <div class="tbl-wrap"><table>
     <thead><tr><th>Letter</th><th>Name</th><th>Effect</th><th>How it ends</th></tr></thead>
     <tbody>
-      <tr><td><span class="swatch" style="background:#61e8ff"></span>W</td><td>3-way shot</td><td>Two extra diagonal bullets beside the main one; the bullet cap rises to 12</td><td>Expires after 8 s (<code>active.wide</code> counts down)</td></tr>
-      <tr><td><span class="swatch" style="background:#ffe066"></span>R</td><td>Rapid fire</td><td>Cooldown 0.27 → 0.12 s, bullet cap 3 (5 in boss fights) → 12</td><td>Expires after 8 s</td></tr>
-      <tr><td><span class="swatch" style="background:#7dff7a"></span>S</td><td>Shield</td><td>Absorbs one hit</td><td>Consumed by a hit (no time limit)</td></tr>
-      <tr><td><span class="swatch" style="background:#c5a3ff"></span>B</td><td>Beam link</td><td>One more cannon per pickup, alternating sides, up to four</td><td>A miss costs two (<code>BEAM_LOSS</code>); none are lost if a shield absorbed the hit</td></tr>
+      <tr><td><span class="swatch wide"></span>W</td><td>3-way shot</td><td>Two extra diagonal bullets beside the main one; the bullet cap rises to 12</td><td>Expires after 8 s (<code>active.wide</code> counts down)</td></tr>
+      <tr><td><span class="swatch rapid"></span>R</td><td>Rapid fire</td><td>Cooldown 0.27 → 0.12 s, bullet cap 3 (5 in boss fights) → 12</td><td>Expires after 8 s</td></tr>
+      <tr><td><span class="swatch shield"></span>S</td><td>Shield</td><td>Absorbs one hit</td><td>Consumed by a hit (no time limit)</td></tr>
+      <tr><td><span class="swatch beam"></span>B</td><td>Beam link</td><td>One more cannon per pickup, alternating sides, up to four</td><td>A miss costs two (<code>BEAM_LOSS</code>); none are lost if a shield absorbed the hit</td></tr>
     </tbody>
   </table></div>
 
@@ -2622,7 +2631,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
     and the crisp sprites are drawn on top afterwards in the normal mode.</p>
   <div class="lab" id="lab-comp">
     <div class="lbl"><span class="kind">LAB</span>source-over vs lighter</div>
-    <p style="margin-bottom:10px">The same three glowing dots, drawn normally on the left and additively on the right.</p>
+    <p class="lab-intro">The same three glowing dots, drawn normally on the left and additively on the right.</p>
     <canvas id="cl-cv" width="480" height="170" aria-label="blend mode comparison"></canvas>
   </div>
   <h3>The formation is drawn as one image</h3>
@@ -2855,7 +2864,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 
   <div class="lab" id="lab-sound">
     <div class="lbl"><span class="kind">LAB</span>Play the sound effects</div>
-    <p style="margin-bottom:10px">Played with the same <code>beep</code> / <code>boom</code> as the game (mind your volume).</p>
+    <p class="lab-intro">Played with the same <code>beep</code> / <code>boom</code> as the game (mind your volume).</p>
     <div class="row" id="snd-btns">
       <button type="button" data-sfx="shoot">shoot</button><button type="button" data-sfx="beam">beam</button><button type="button" data-sfx="alien">alien</button>
       <button type="button" data-sfx="player">player</button><button type="button" data-sfx="pickup">pickup</button><button type="button" data-sfx="oneUp">oneUp</button>
@@ -2955,7 +2964,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
   <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L176–188</span></div><pre><code><span class="ln">176</span><span class="t-k">function</span> <span class="t-f">detectLang</span>() {
 <span class="ln">177</span>  <span class="t-c">// 共有された ?lang=en などのアドレスで開いた時は、その言語を保存した設定より優先する(保存はしない)。</span>
 <span class="ln">178</span>  <span class="t-k">try</span> {
-<span class="ln">179</span>    <span class="t-k">const</span> asked = /[?&amp;]lang=([a-z]+)/.<span class="t-f">exec</span>(location.search)?.[<span class="t-n">1</span>];
+<span class="ln">179</span>    <span class="t-k">const</span> asked = <span class="t-k">new</span> URLSearchParams(location.search).<span class="t-f">get</span>(<span class="t-s">"lang"</span>);
 <span class="ln">180</span>    <span class="t-k">if</span> (Object.<span class="t-f">hasOwn</span>(<span class="t-u">STRINGS</span>, asked)) <span class="t-k">return</span> asked;
 <span class="ln">181</span>  } <span class="t-k">catch</span> (e) {}
 <span class="ln">182</span>  <span class="t-k">try</span> {
@@ -2979,7 +2988,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 <span class="ln">1715</span>  }
 <span class="ln">1716</span>  <span class="t-k">if</span> (document.documentElement) document.documentElement.lang = lang;
 <span class="ln">1717</span>  <span class="t-k">const</span> hintEl = document.<span class="t-f">getElementById</span>(<span class="t-s">"hint"</span>);
-<span class="ln">1718</span>  <span class="t-k">if</span> (hintEl) hintEl.innerHTML = <span class="t-f">T</span>(<span class="t-s">"hint"</span>).<span class="t-f">join</span>(<span class="t-s">"&lt;br&gt;"</span>);
+<span class="ln">1718</span>  <span class="t-k">if</span> (hintEl) hintEl.textContent = <span class="t-f">T</span>(<span class="t-s">"hint"</span>).<span class="t-f">join</span>(<span class="t-s">"\n"</span>);
 <span class="ln">1719</span>  <span class="t-k">const</span> shareEl = document.<span class="t-f">getElementById</span>(<span class="t-s">"shareLink"</span>);
 <span class="ln">1720</span>  <span class="t-k">if</span> (shareEl) {
 <span class="ln">1721</span>    <span class="t-k">const</span> share = <span class="t-u">SHARE</span>[lang];
@@ -3008,7 +3017,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
   <div class="code"><div class="code-head"><span class="file">tests/helpers/game.cjs</span><span class="lines">L43–52</span><span class="ttl">replace the browser pieces with stubs and run it</span></div><pre><code><span class="ln">43</span>  <span class="t-k">const</span> window = { ...<span class="t-f">eventTarget</span>(), AudioContext: class { state = <span class="t-s">&quot;running&quot;</span>; } };
 <span class="ln">44</span>  <span class="t-k">const</span> storage = <span class="t-k">new</span> <span class="t-f">Map</span>([[<span class="t-s">&quot;astro-defender-muted&quot;</span>, <span class="t-s">&quot;1&quot;</span>], [<span class="t-s">&quot;boss-trial-muted&quot;</span>, <span class="t-s">&quot;1&quot;</span>]]);
 <span class="ln">45</span>  <span class="t-k">const</span> context = vm.<span class="t-f">createContext</span>({
-<span class="ln">46</span>    document, window,
+<span class="ln">46</span>    document, window, URLSearchParams,
 <span class="ln">47</span>    localStorage: { getItem: key =&gt; storage.<span class="t-f">get</span>(key) ?? <span class="t-k">null</span>, setItem: (key, value) =&gt; storage.<span class="t-f">set</span>(key, <span class="t-f">String</span>(value)) },
 <span class="ln">48</span>    navigator: { language: <span class="t-s">"ja"</span> },
 <span class="ln">49</span>    performance: { now: () =&gt; <span class="t-n">0</span> },
@@ -3046,10 +3055,10 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 <div class="code code-plain"><div class="code-head"><span class="file"></span><span class="ttl">in a terminal</span></div><pre><code>node --test tests/*.test.cjs
 
 # ✔ kills fill a capped laser gauge; ... (abridged)
-# ℹ tests 86
-# ℹ pass 86
+# ℹ tests 89
+# ℹ pass 89
 # ℹ fail 0</code></pre></div>
-  <p>The 86 tests use <code>node:test</code>. The original suites cover formations (9), linked cannons (9) and arcade features (39). <code>tests/combat-and-input.test.cjs</code> adds 20 tests for moving collisions, simultaneous kills, input and saved records. <code>tests/rendering.test.cjs</code> checks the initial title screen, nebula placement and label reuse in 5 tests. <code>tests/guide.test.cjs</code> checks the local preview instructions, sprite input limits, old bookmarks and numbered code excerpts in both languages (4 tests).</p>
+  <p>The 89 tests use <code>node:test</code>. The original suites cover formations (9), linked cannons (9) and arcade features (39). <code>tests/combat-and-input.test.cjs</code> adds 20 tests for moving collisions, simultaneous kills, input and saved records. <code>tests/rendering.test.cjs</code> checks the initial title screen, nebula placement and label reuse in 5 tests. <code>tests/guide.test.cjs</code> checks the local preview instructions, sprite input limits, old bookmarks and numbered code excerpts in both languages (4 tests). <code>tests/security.test.cjs</code> checks the content security policy, frame handling and language input (3 tests).</p>
   <p>After editing the guide, run <code>node --test tests/guide.test.cjs</code> from the repository root. It compares the numbered excerpts with the original files. Check diagrams, screenshots, sound and interactive labs in a browser as well.</p>
 </section>
 
@@ -3058,6 +3067,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
   <h2><span class="num">CHAPTER 21</span> Modding ideas — make it your game</h2>
   <p class="tagline">After reading comes rewriting. Here is where to look, from the smallest changes up.</p>
 
+  <p>After editing JavaScript or CSS inside HTML, run <code>node scripts/csp.cjs</code> from the repository root. This updates the hashes the browser checks before it runs the edited code.</p>
   <h3>1. Tweak the numbers — a cheat sheet of constants</h3>
   <div class="tbl-wrap"><table>
     <thead><tr><th>What you want to change</th><th>Where</th><th>Current value</th></tr></thead>
@@ -3304,6 +3314,13 @@ function whenVisible(el, onChange) {
   }
 }
 
+// Keep the demos' values as text nodes, including values from controls.
+function bold(text) {
+  const b = document.createElement("b");
+  b.textContent = text;
+  return b;
+}
+
 /* ---------- 05: sprite workshop ---------- */
 function parseSpriteRows(text, maxLength) {
   if (text.length > maxLength) return null;
@@ -3342,7 +3359,8 @@ function parseSpriteRows(text, maxLength) {
     g.font = "700 11px ui-monospace, monospace"; g.textAlign = "center";
     g.fillStyle = "#8fa0d8"; g.fillText("makeSprite", x1 + dw / 2, y + dh + 16);
     g.fillStyle = "#c5a3ff"; g.fillText("+ withGlow", x2 + dw / 2, y + dh + 16);
-    info.innerHTML = `${wmax} × ${rows.length} dots → <b>makeSprite(rows, "${color}", 2)</b> makes a ${img.width} × ${img.height} px image (shown at ×${z * 2})`;
+    info.replaceChildren(`${wmax} × ${rows.length} dots → `, bold(`makeSprite(rows, "${color}", 2)`),
+      ` makes a ${img.width} × ${img.height} px image (shown at ×${z * 2})`);
   };
   ta.addEventListener("input", render); colorIn.addEventListener("input", render); scaleSel.addEventListener("change", render);
   $("#lab-sprite").querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => load(b.dataset.preset)));
@@ -3436,7 +3454,8 @@ function parseSpriteRows(text, maxLength) {
     form.animT += dt;
     if (form.animT >= period) { form.animT = 0; form.anim ^= 1; stepFlash = 0.08; }
     stepFlash = Math.max(0, stepFlash - dt);
-    info.innerHTML = `formSpeed() = <b>${formSpeed().toFixed(0)} px/s</b> / step period <b>${period.toFixed(2)} s</b> / direction ${form.dir > 0 ? "→" : "←"}`;
+    info.replaceChildren("formSpeed() = ", bold(`${formSpeed().toFixed(0)} px/s`), " / step period ",
+      bold(`${period.toFixed(2)} s`), ` / direction ${form.dir > 0 ? "→" : "←"}`);
   };
   const draw = () => {
     g.fillStyle = "#04050c"; g.fillRect(0, 0, W, H);
@@ -3513,7 +3532,7 @@ function parseSpriteRows(text, maxLength) {
       g.fillRect(b.x + c * cell, b.y + r * cell, cell, cell);
     }
     if (spark) { g.fillStyle = "#ffffff"; g.fillRect(spark.x - 2, spark.y - 2, 4, 4); }
-    info.innerHTML = `cells left <b>${left}</b> / shots fired ${shots}`;
+    info.replaceChildren("cells left ", bold(left), ` / shots fired ${shots}`);
   };
   $("#bl-shoot").addEventListener("click", shoot);
   $("#bl-reset").addEventListener("click", make);
@@ -3595,13 +3614,13 @@ function parseSpriteRows(text, maxLength) {
     const k = e.target.dataset && e.target.dataset.sfx;
     if (!k) return;
     sfx[k]();
-    info.innerHTML = `<b>${k}</b>: ${sfx[k].toString().replace(/^\(\) => /, "").replace(/</g, "&lt;")}`;
+    info.replaceChildren(bold(k), ": ", sfx[k].toString().replace(/^\(\) => /, ""));
   });
   const f0 = $("#snd-f0"), f1 = $("#snd-f1"), type = $("#snd-type");
   $("#snd-custom").addEventListener("click", () => {
     const o = { f0: +f0.value, f1: +f1.value, dur: 0.15, type: type.value, vol: 0.1 };
     beep(o);
-    info.innerHTML = `<b>beep</b>(${JSON.stringify(o).replace(/"(\w+)":/g, "$1: ").replace(/,/g, ", ")})`;
+    info.replaceChildren(bold("beep"), "(", JSON.stringify(o).replace(/"(\w+)":/g, "$1: ").replace(/,/g, ", "), ")");
   });
 }
 })();

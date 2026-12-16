@@ -151,6 +151,10 @@ The English guide puts all 23 chapters on one page; the Japanese guide lists the
 When you change the CSS or JavaScript of the guide pages, also bump the `?v=date-number` tag (for example `?v=20261010-1`) that each page adds to those files,
 so browsers don't pair a new page with an old cached file.
 
+After editing JavaScript or CSS inside HTML, run `node scripts/csp.cjs` and commit the updated pages.
+Each page’s Content Security Policy (CSP) allows only inline code matching its hashes.
+You can still open `game.html` on its own. When JavaScript is enabled, an embedded page replaces its own frame with a blank page.
+
 ## Tests
 
 Node.js's built-in test runner covers the linked cannons, the special attacks, the boss,
@@ -162,6 +166,9 @@ and old chapter bookmarks. Each numbered excerpt in both guides is compared with
 ```sh
 node --test tests/*.test.cjs
 ```
+
+Changes to `main` go through pull requests. GitHub Actions also runs `prototype/boss/trial.test.cjs` using the project history and checks new commit messages for private development session links.
+To check before pushing, copy `scripts/commit-msg` to `.git/hooks/commit-msg` with execute permissions if you have no existing hook there.
 
 ## Versioning
 

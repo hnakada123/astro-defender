@@ -2,10 +2,11 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; script-src 'sha256-+iTfiMhmFSLrcug6LbCeAahUp1gmZq57oPi8KUs3T5g=' 'sha256-tiAE7wejTB8WjubZ9kI3zwGudaF9Jmdi8bn29MbmmO4='; style-src 'sha256-/fiXcsd5IIKfnd1LlA52E91nRXke0RZ1/u8IlYbtyCk='">
+<script data-frame-guard>if (self !== top) { document.documentElement.hidden = true; document.documentElement.inert = true; location.replace("about:blank"); }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ASTRO DEFENDER</title>
 <meta name="description" content="ブラウザで遊べる無料のネオンアーケードシューティング。迫る編隊を撃ち落とし、カプセルで自機を強化。連結ビーム砲と合体レーザーを武器に、5ウェーブごとに現れる星喰いクラゲ「ルミナ」に挑もう。">
-<!-- X などで共有したときのカード。画面は日英を切り替えられるが、タグは既定の日本語に合わせる -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ASTRO DEFENDER">
 <meta property="og:title" content="ASTRO DEFENDER — ブラウザで遊べるネオンアーケードシューティング">
@@ -20,7 +21,6 @@
 <meta name="twitter:card" content="summary_large_image">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  /* ボタンと操作説明の英字。Courier New より字形の整った等幅フォントを OS ごとに選ぶ(ゲーム画面の文字はドット文字) */
   :root { --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Cascadia Mono", "JetBrains Mono", "DejaVu Sans Mono", monospace; }
   html, body { height: 100%; }
   body {
@@ -51,7 +51,7 @@
   .actions > button { border: 1px solid #c5a3ff; border-radius: 7px; padding: 9px 14px; background: #15152f; color: #e4d8ff; font: bold 12px var(--mono); cursor: pointer; touch-action: manipulation; }
   .actions > button:disabled { opacity: .45; cursor: default; }
   .actions button:focus-visible, .site-link a:focus-visible { outline: 2px solid #ffe066; outline-offset: 3px; }
-  .hint { max-width: 760px; padding: 0 10px; }
+  .hint { max-width: 760px; padding: 0 10px; white-space: pre-line; }
   /* 紹介ページへのリンク。URL をそのまま見せるので日英で書き換えない */
   .site-link { margin-top: -4px; padding: 0 10px 8px; font-size: 12px; line-height: 1; letter-spacing: .06em; }
   .site-link a { padding: 6px 0; color: #7df9ff; text-underline-offset: 3px; }
@@ -176,7 +176,7 @@ const SHARE = {
 function detectLang() {
   // 共有された ?lang=en などのアドレスで開いた時は、その言語を保存した設定より優先する(保存はしない)。
   try {
-    const asked = /[?&]lang=([a-z]+)/.exec(location.search)?.[1];
+    const asked = new URLSearchParams(location.search).get("lang");
     if (Object.hasOwn(STRINGS, asked)) return asked;
   } catch (e) {}
   try {
@@ -1715,7 +1715,7 @@ function applyLang(next) {
   }
   if (document.documentElement) document.documentElement.lang = lang;
   const hintEl = document.getElementById("hint");
-  if (hintEl) hintEl.innerHTML = T("hint").join("<br>");
+  if (hintEl) hintEl.textContent = T("hint").join("\n");
   const shareEl = document.getElementById("shareLink");
   if (shareEl) {
     const share = SHARE[lang];

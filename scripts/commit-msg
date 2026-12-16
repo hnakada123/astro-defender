@@ -1,0 +1,8 @@
+#!/bin/sh
+# Avoid echoing private development session URLs in terminal and CI output.
+grep -Ei '(^[[:space:]]*Claude-Session:|claude[.]ai/code/session_)' "$1" >/dev/null
+case $? in
+  0) echo 'Remove private session links from the commit message before publishing.' >&2; exit 1 ;;
+  1) exit 0 ;;
+  *) exit 2 ;;
+esac

@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadPage } = require("../../tests/helpers/game.cjs");
 const { build } = require("./build.cjs");
+const { securePage } = require("../../scripts/csp.cjs");
 const page = build();
 const script = page.match(/<script>([\s\S]*?)<\/script>/)[1];
 
@@ -12,6 +13,7 @@ function duel() {
 }
 
 test("the offline trial compiles and isolates stored settings from the main game", () => {
+  assert.ok(securePage(page) === page, "trial CSP must include the final combined script");
   assert.doesNotThrow(() => new Function(script));
   for (const key of ["hiscore", "muted", "lang"]) {
     assert.ok(script.includes('"boss-trial-' + key + '"'));

@@ -2,6 +2,8 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; script-src 'sha256-+iTfiMhmFSLrcug6LbCeAahUp1gmZq57oPi8KUs3T5g=' 'self'; style-src 'self'">
+  <script data-frame-guard>if (self !== top) { document.documentElement.hidden = true; document.documentElement.inert = true; location.replace("about:blank"); }</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>日本語・英語と設定の保存 | ASTRO DEFENDER ソースコード解説</title>
@@ -74,7 +76,7 @@
 <figure class="code-block"><figcaption><span>game.html · L176–188</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L176-L188">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L176–188"><code>function detectLang() {
   // 共有された ?lang=en などのアドレスで開いた時は、その言語を保存した設定より優先する(保存はしない)。
   try {
-    const asked = /[?&amp;]lang=([a-z]+)/.exec(location.search)?.[1];
+    const asked = new URLSearchParams(location.search).get(&quot;lang&quot;);
     if (Object.hasOwn(STRINGS, asked)) return asked;
   } catch (e) {}
   try {
@@ -90,7 +92,7 @@
   const v = STRINGS[lang][key];
   return typeof v === &quot;function&quot; ? v(...args) : v;
 }</code></pre></figure>
-<p><code>STRINGS</code> の値は、普通の文字列だけでなく関数にもできます。ゲージやボムの残数を埋め込む文言は関数にし、<code>T()</code> が必要な引数を渡します。呼び出し元は文字列か関数かを意識する必要がありません。操作説明の <code>hint</code> は4行分の配列で、<code>applyLang()</code> が改行タグでつないで表示します。</p>
+<p><code>STRINGS</code> の値は、普通の文字列だけでなく関数にもできます。ゲージやボムの残数を埋め込む文言は関数にし、<code>T()</code> が必要な引数を渡します。呼び出し元は文字列か関数かを意識する必要がありません。操作説明の <code>hint</code> は4行分の配列で、<code>applyLang()</code> が改行文字でつないで表示します。</p>
 <h2 id="section-3">切り替えるときに更新するもの</h2>
 <figure class="code-block"><figcaption><span>game.html · L1711–1728</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1711-L1728">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1711–1728"><code>function applyLang(next) {
   if (next &amp;&amp; next !== lang) {
@@ -99,7 +101,7 @@
   }
   if (document.documentElement) document.documentElement.lang = lang;
   const hintEl = document.getElementById(&quot;hint&quot;);
-  if (hintEl) hintEl.innerHTML = T(&quot;hint&quot;).join(&quot;&lt;br&gt;&quot;);
+  if (hintEl) hintEl.textContent = T(&quot;hint&quot;).join(&quot;\n&quot;);
   const shareEl = document.getElementById(&quot;shareLink&quot;);
   if (shareEl) {
     const share = SHARE[lang];
@@ -112,7 +114,7 @@
 }</code></pre></figure>
 <p>HTMLの言語属性、操作説明、X への投稿リンク、言語ボタンの <code>aria-pressed</code>、必殺技ボタンを更新します。投稿リンクは、日本語ではゲーム本体の <code>game.html</code> を、英語では英語のカード画像を出す入口ページ <code>game.en.html</code> を共有します。<code>game.en.html</code> は開くとすぐ <code>?lang=en</code> 付きの <code>game.html</code> へ移ります。リンクの文言と URL は画面に描く文言ではないので、<code>STRINGS</code> とは別の <code>SHARE</code> にまとめています。Canvasは通常なら次のフレームで描き直されますが、ポーズ中はループが止まるため <code>redrawIfPaused()</code> で即座に更新します。</p>
 <div class="table-wrap" tabindex="0" role="region" aria-label="保存キー・内容"><table><thead><tr><th scope="col">保存キー</th><th scope="col">内容</th></tr></thead><tbody><tr><th scope="row"><code>astro-defender-lang</code></th><td>選択した表示言語</td></tr><tr><th scope="row"><code>astro-defender-muted</code></th><td>ミュートの有無</td></tr><tr><th scope="row"><code>astro-defender-hiscore</code></th><td>ハイスコア</td></tr></tbody></table></div>
-<aside class="note"><strong>読み解くポイント</strong><p><code>hint.innerHTML</code> に渡す文言は、ソース内で定義された辞書の内容です。もし外部から文言を受け取るよう改造するなら、HTMLとして解釈してよい文字列かを別途検討します。</p>
+<aside class="note"><strong>読み解くポイント</strong><p><code>textContent</code> はタグのような文字列もそのまま表示します。操作説明の改行を画面に反映するために、CSS で <code>white-space: pre-line</code> を指定しています。</p>
 </aside>
 <aside class="exercise"><strong>確かめてみよう</strong><p>ゲームをポーズしたまま表示言語を切り替え、操作説明と画面の案内が変わることを確認してください。</p>
 </aside>
