@@ -1,0 +1,18 @@
+ASTRO DEFENDER README banner
+
+Files:
+  banner.html     Source layout (logo, tagline and a battle scene built from the sprites)
+  banner-ja.png   2560 x 800 banner at the top of README.md
+  banner-en.png   2560 x 800 banner at the top of README.en.md
+  sprites/        Transparent sprites exported from the drawing code in game.html
+  sprites.js      Exports the sprites (run it again if the artwork in game.html changes; its first lines explain how)
+
+To regenerate the banners, copy assets/readme/ and assets/fonts/ into a preview directory, keeping their relative paths.
+Start the server from that directory and stop it after capturing both images.
+  python3 -m http.server --bind 127.0.0.1 8000
+
+In a second terminal, run the Chromium commands from the repository root. The scale factor of 2 keeps the pixels sharp, and the transparent background keeps the rounded corners clean in GitHub's light and dark themes.
+  chromium --headless --hide-scrollbars --force-device-scale-factor=2 --default-background-color=00000000 --window-size=1280,400 --screenshot=assets/readme/banner-ja.png "http://127.0.0.1:8000/assets/readme/banner.html"
+  chromium --headless --hide-scrollbars --force-device-scale-factor=2 --default-background-color=00000000 --window-size=1280,400 --screenshot=assets/readme/banner-en.png "http://127.0.0.1:8000/assets/readme/banner.html?lang=en"
+
+The Silkscreen font comes from ../fonts/ (SIL Open Font License 1.1). Japanese text uses the system's Noto Sans CJK JP.
