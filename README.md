@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/icons/icon-192.png" width="128" height="128" alt="ASTRO DEFENDER のアイコン"></p>
+<p align="center"><img src="assets/readme/banner-ja.png" width="1280" alt="ASTRO DEFENDER のバナー。自機が金の星を撃ち返し、ボス「ルミナ」に挑む。撃って、つなげて、強くなる。"></p>
 
 <h1 align="center">ASTRO DEFENDER — NEON ARCADE EDITION</h1>
 
@@ -142,6 +142,7 @@ python3 -m http.server --bind 127.0.0.1 8000
 | `doc/` | 英語のゲーム紹介（`index.en.html`）、ソースコード解説（`source.html`・`guide/`・`source.en.html`）、共通の CSS・JavaScript・画像 |
 | `favicon.ico`・`assets/icons/` | ブラウザ用のアイコン |
 | `assets/fonts/` | 紹介ページと解説ページのラベルに使う Silkscreen フォント |
+| `assets/readme/` | この README の先頭に出すバナー（作り直し方は `generation.txt`） |
 | `assets/social/` | X などで紹介ページを共有したときに出るカード画像（作り直し方は `generation.txt`） |
 | `screenshots/` | この README のスクリーンショット |
 | `promo/` | 紹介動画（v1.0.0、日本語・英語） |

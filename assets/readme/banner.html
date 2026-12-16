@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<!-- Source of the banner at the top of README.md and README.en.md.
+     Open it at 1280 x 400 and take a screenshot (see generation.txt). Add ?lang=en for the English banner. -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; script-src 'sha256-+iTfiMhmFSLrcug6LbCeAahUp1gmZq57oPi8KUs3T5g=' 'sha256-9Ccj/Gs2OsAfQX3HAEBmT1TZEP0U8a+5y1T3BmhRSrA='; style-src 'sha256-0NSwGCRNRnXZI6ntjjRvzUmszzlDmFxPK9ZVP1KWpxg='">
+<script data-frame-guard>if (self !== top) { document.documentElement.hidden = true; document.documentElement.inert = true; location.replace("about:blank"); }</script>
+<title>ASTRO DEFENDER README banner</title>
+<style>
+  @font-face { font-family: "Silkscreen"; src: url("../fonts/silkscreen-400.woff2") format("woff2"); font-weight: 400; }
+  @font-face { font-family: "Silkscreen"; src: url("../fonts/silkscreen-700.woff2") format("woff2"); font-weight: 700; }
+  html, body { margin: 0; background: transparent; }
+  .banner {
+    position: relative; width: 1280px; height: 400px; overflow: hidden; border-radius: 16px; color: #fff;
+    font-family: "Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+    background:
+      radial-gradient(2px 2px at 3% 20%, rgba(255, 255, 255, .8), transparent 70%),
+      radial-gradient(1.5px 1.5px at 12% 90%, rgba(255, 255, 255, .5), transparent 70%),
+      radial-gradient(2px 2px at 29% 8%, rgba(200, 247, 255, .75), transparent 70%),
+      radial-gradient(1.5px 1.5px at 40% 16%, rgba(255, 255, 255, .6), transparent 70%),
+      radial-gradient(2px 2px at 47% 34%, rgba(255, 180, 232, .7), transparent 70%),
+      radial-gradient(1.5px 1.5px at 53% 12%, rgba(255, 255, 255, .7), transparent 70%),
+      radial-gradient(1.5px 1.5px at 57% 78%, rgba(200, 247, 255, .6), transparent 70%),
+      radial-gradient(2px 2px at 69% 9%, rgba(255, 255, 255, .6), transparent 70%),
+      radial-gradient(1.5px 1.5px at 71% 66%, rgba(255, 255, 255, .5), transparent 70%),
+      radial-gradient(2px 2px at 97% 14%, rgba(255, 255, 255, .7), transparent 70%),
+      radial-gradient(1.5px 1.5px at 95% 80%, rgba(200, 247, 255, .6), transparent 70%),
+      radial-gradient(1.5px 1.5px at 44% 70%, rgba(255, 255, 255, .5), transparent 70%),
+      radial-gradient(330px 300px at 1048px 130px, rgba(89, 57, 236, .5), transparent 72%),
+      radial-gradient(420px 300px at 560px 400px, rgba(255, 46, 136, .13), transparent 70%),
+      radial-gradient(760px 420px at 16% -10%, #1a2358, transparent 70%),
+      #060813;
+  }
+  .banner > img, .beam, .shot { position: absolute; }
+  .beam, .shot { transform: translateX(-50%); }
+  .ground { position: absolute; left: 0; right: 0; top: 320px; height: 80px; background: linear-gradient(to bottom, transparent, rgba(46, 204, 113, .22) 44px, #2ecc71 44px, #2ecc71 46px, #04060d 46px); }
+  .logo { margin: 0; font-family: "Silkscreen", monospace; font-weight: 700; line-height: 1; white-space: nowrap; }
+  .copy { position: absolute; left: 60px; top: 0; height: 364px; display: flex; flex-direction: column; justify-content: center; }
+  .astro { display: block; font-size: 96px; letter-spacing: .02em; color: #7df9ff; text-shadow: 5px 5px 0 #ff2e88, 0 0 32px rgba(125, 249, 255, .55); }
+  .defender { display: block; margin-top: 14px; font-size: 50px; letter-spacing: .14em; color: #f4f7ff; text-shadow: 3px 3px 0 #ff2e88, 0 0 24px rgba(255, 46, 136, .45); }
+  .edition { margin: 16px 0 0; font: 400 14px/1.4 "Silkscreen", monospace; letter-spacing: .3em; color: #ff6ad5; white-space: nowrap; }
+  .tagline { margin: 20px 0 0; font-size: 30px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+  .beam { width: 8px; height: 46px; background: linear-gradient(to right, #c5a3ff 2px, #fff 2px 6px, #c5a3ff 6px); box-shadow: 0 0 18px 4px rgba(197, 163, 255, .6); }
+  .shot { width: 4px; height: 24px; background: #e6feff; box-shadow: 0 0 12px 3px rgba(125, 249, 255, .7); }
+  html[lang="en"] .tagline { font-size: 24px; }
+  #wingman1 { left: 452px; top: 208px; width: 88px; height: 72px; }
+  #wingman2 { left: 502px; top: 184px; width: 88px; height: 72px; }
+  #wingman3 { left: 554px; top: 168px; width: 88px; height: 72px; }
+  #ace { left: 596px; top: 134px; width: 144px; height: 120px; }
+  #star { left: 698px; top: 44px; width: 152px; height: 152px; }
+  #lumina { left: 818px; top: 2px; width: 472px; height: 380px; }
+  #ship { left: 686px; top: 276px; width: 176px; height: 100px; }
+  #fire1 { left: 726px; top: 222px; }
+  #fire2 { left: 822px; top: 222px; }
+  #fire3 { left: 774px; top: 258px; }
+</style>
+</head>
+<body>
+<div class="banner">
+  <div class="ground"></div>
+  <div class="beam" id="fire1"></div>
+  <div class="beam" id="fire2"></div>
+  <div class="shot" id="fire3"></div>
+  <img id="wingman1" src="sprites/wingman.png" alt="">
+  <img id="wingman2" src="sprites/wingman.png" alt="">
+  <img id="wingman3" src="sprites/wingman.png" alt="">
+  <img id="ace" src="sprites/ace.png" alt="">
+  <img id="star" src="sprites/star.png" alt="">
+  <img id="lumina" src="sprites/lumina.png" alt="">
+  <img id="ship" src="sprites/ship.png" alt="">
+  <div class="copy">
+    <h1 class="logo"><span class="astro">ASTRO</span><span class="defender">DEFENDER</span></h1>
+    <p class="edition">— NEON ARCADE EDITION —</p>
+    <p class="tagline" data-en="Chain your hits. Build your firepower.">撃って、つなげて、強くなる。</p>
+  </div>
+</div>
+<script>
+  if (new URLSearchParams(location.search).get("lang") === "en") {
+    document.documentElement.lang = "en";
+    for (const el of document.querySelectorAll("[data-en]")) el.textContent = el.dataset.en;
+  }
+</script>
+</body>
+</html>

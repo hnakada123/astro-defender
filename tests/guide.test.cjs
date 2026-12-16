@@ -7,7 +7,7 @@ const vm = require("node:vm");
 const read = file => readFileSync(join(__dirname, "..", file), "utf8");
 
 test("local preview instructions bind the HTTP server to loopback", () => {
-  for (const file of ["README.md", "README.en.md", "doc/guide/getting-started.html", "assets/social/generation.txt"]) {
+  for (const file of ["README.md", "README.en.md", "doc/guide/getting-started.html", "assets/readme/generation.txt", "assets/social/generation.txt"]) {
     const commands = read(file).match(/python3 -m http\.server\b[^\n<]*/g);
     assert.ok(commands, file);
     for (const command of commands) assert.match(command, / --bind 127\.0\.0\.1(?:\s|$)/, file);

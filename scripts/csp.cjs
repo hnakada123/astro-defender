@@ -39,7 +39,7 @@ function securePage(html) {
 }
 
 function pages() {
-  return [".", "doc", "doc/guide", "assets/social", "prototype/boss"].flatMap(dir =>
+  return [".", "doc", "doc/guide", "assets/readme", "assets/social", "prototype/boss"].flatMap(dir =>
     readdirSync(join(root, dir)).filter(name => name.endsWith(".html")).map(name => join(root, dir, name)));
 }
 

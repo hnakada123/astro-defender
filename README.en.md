@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/icons/icon-192.png" width="128" height="128" alt="ASTRO DEFENDER icon"></p>
+<p align="center"><img src="assets/readme/banner-en.png" width="1280" alt="ASTRO DEFENDER banner. The player’s ship shoots a gold star back at the boss, Lumina. Chain your hits. Build your firepower."></p>
 
 <h1 align="center">ASTRO DEFENDER — NEON ARCADE EDITION</h1>
 
@@ -143,6 +143,7 @@ The English guide puts all 23 chapters on one page; the Japanese guide lists the
 | `doc/` | The English game guide (`index.en.html`), the source code guides (`source.en.html`, `source.html`, `guide/`), and their shared CSS, JavaScript and images |
 | `favicon.ico`, `assets/icons/` | Browser icons |
 | `assets/fonts/` | The Silkscreen font used for labels on the guide pages |
+| `assets/readme/` | The banner at the top of this README (`generation.txt` explains how to rebuild it) |
 | `assets/social/` | Card images shown when the game guide is shared on X and similar sites (`generation.txt` explains how to rebuild them) |
 | `screenshots/` | Screenshots for this README |
 | `promo/` | Trailer videos (v1.0.0, English and Japanese) |
