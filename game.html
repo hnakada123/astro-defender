@@ -2330,7 +2330,7 @@ function refreshSky(t) {
     const ox = Math.sin(t * 0.11 + n.ph) * n.dx;
     const oy = Math.cos(t * 0.13 + n.ph) * n.dy;
     g.globalAlpha = 0.5 + 0.25 * Math.sin(t * 0.3 + n.ph);
-    g.drawImage(n.img, n.x + ox - n.img.width / 2, n.y + oy - n.img.height / 2);
+    g.drawImage(n.img, Math.round(n.x + ox - n.img.width / 2), Math.round(n.y + oy - n.img.height / 2));
   }
   g.globalAlpha = 1;
   g.globalCompositeOperation = "source-over";
@@ -2502,26 +2502,46 @@ function drawCapsule(u, t) {
   drawText(d.label, u.x, u.y + 4, { size: 10, color: d.color, weight: 900 });
 }
 
+// 種類の限られたラベルだけを画像化する。得点やポップアップには従来の drawText を使う。
+// 画面揺れの間は小数座標で画像を補間すると輪郭が変わるので、直接描く。
+const labelImages = new Map();
+const GLYPH_ROWS = Math.max(...FONT_SHEETS.map(([, rows]) => rows.length));
+function drawLabel(s, x, y, o = {}) {
+  if (shake > 0 || !s) return drawText(s, x, y, o);
+  const k = dotScale(o.size || 13), gap = o.spacing || 0;
+  const key = `${k}:${gap}:${o.color}:${s}`;
+  let img = labelImages.get(key);
+  if (!img) {
+    // 日本語を含む行はシステムフォントの幅・ベースラインをそのまま使う。
+    for (const ch of s) if (!GLYPHS.has(ch)) return drawText(s, x, y, o);
+    const w = s.length * (GLYPH_ADVANCE * k + gap) - k - gap;
+    img = prerender(w, GLYPH_ROWS * k, g => drawTextOn(g, s, 0, GLYPH_H * k, { ...o, align: "left" }));
+    labelImages.set(key, img);
+  }
+  const left = o.align === "left" ? x : o.align === "right" ? x - img.width : x - img.width / 2;
+  ctx.drawImage(img, Math.round(left), Math.round(y) - GLYPH_H * k);
+}
+
 function drawHud() {
-  drawText("SCORE", 12, 15, { align: "left", size: 10, color: "#5f6fa8" });
+  drawLabel("SCORE", 12, 15, { align: "left", size: 10, color: "#5f6fa8" });
   drawText(pad6(Math.round(scoreShown)), 12, 32, { align: "left", size: 16, color: "#ffffff" });
   if (combo.mult > 1) {
     const col = MULT_COLORS[combo.mult - 1];
-    drawText(`×${combo.mult}`, 112, 32, { align: "left", size: 15, color: col });
+    drawLabel(`×${combo.mult}`, 112, 32, { align: "left", size: 15, color: col });
     ctx.fillStyle = col;
     ctx.fillRect(112, 36, 44 * clamp(combo.t / COMBO_WINDOW, 0, 1), 3);
   }
   drawText(`HI ${pad6(hi)}`, W / 2, 20, { size: 12, color: "#8fa0d8" });
   drawText(`WAVE ${String(wave).padStart(2, "0")}`, W - 12, 20, { align: "right", size: 13, color: "#cfd8ff" });
   const ready = special.charge >= LASER_MAX;
-  drawText("Z LASER", 12, 52, { align: "left", size: 10, color: BEAM_COLOR });
+  drawLabel("Z LASER", 12, 52, { align: "left", size: 10, color: BEAM_COLOR });
   ctx.fillStyle = "#252039"; ctx.fillRect(64, 44, 100, 8);
   ctx.fillStyle = ready ? "#ffffff" : BEAM_COLOR;
   ctx.fillRect(64, 44, special.charge, 8);
   drawText(ready ? "READY!" : `${Math.floor(special.charge)}%`, 172, 52, { align: "left", size: 10, color: ready ? "#ffe066" : BEAM_COLOR });
-  drawText(`X BOMB ${special.bombs}/${BOMB_MAX}`, W - 12, 52, { align: "right", size: 11, color: "#ffe066" });
+  drawLabel(`X BOMB ${special.bombs}/${BOMB_MAX}`, W - 12, 52, { align: "right", size: 11, color: "#ffe066" });
   if (form.pattern) {
-    drawText("ACE", 236, 52, { size: 13, color: GOLD });
+    drawLabel("ACE", 236, 52, { size: 13, color: GOLD });
     for (let i = 0; i < ACE_THRESHOLDS.length; i++) {
       const x = 262 + i * 22, earned = i < form.aceHits;
       ctx.globalAlpha = earned ? 1 : 0.24;
@@ -2556,7 +2576,7 @@ function drawHud() {
     ctx.fillStyle = d.color;
     ctx.fillRect(hx, hy - 9, 11, 11);
     drawText(d.label, hx + 5.5, hy, { size: 9, color: "#04050c", weight: 900 });
-    drawText(`${active.beam}/${d.max}`, hx + 15, hy, { align: "left", size: 11, color: d.color });
+    drawLabel(`${active.beam}/${d.max}`, hx + 15, hy, { align: "left", size: 11, color: d.color });
     hx += 48;
   }
   if (active.shield > 0) {
@@ -2565,7 +2585,7 @@ function drawHud() {
     ctx.fillRect(hx, hy - 9, 11, 11);
     drawText(d.label, hx + 5.5, hy, { size: 9, color: "#04050c", weight: 900 });
   }
-  drawText(muted ? "♪ OFF" : "♪ ON", W - 12, H - 10, { align: "right", size: 11, color: "#5f6fa8" });
+  drawLabel(muted ? "♪ OFF" : "♪ ON", W - 12, H - 10, { align: "right", size: 11, color: "#5f6fa8" });
 }
 
 function drawJelly(x, y, time, fury, stun, flash = 0, pulse = 0) {
@@ -2699,19 +2719,19 @@ function drawBossHud() {
   const b = boss;
   const col = b.stun ? GOLD : b.enraged ? PINK : MINT;
   ctx.fillStyle = "#05091be6"; ctx.fillRect(14, 59, 452, 25);
-  drawText(b.enraged ? "LUMINA II" : "LUMINA I", 20, 78, { size: 15, align: "left", color: col });
+  drawLabel(b.enraged ? "LUMINA II" : "LUMINA I", 20, 78, { size: 15, align: "left", color: col });
   ctx.fillStyle = "#2e214e"; ctx.fillRect(140, 68, 320, 9);
   ctx.fillStyle = col; ctx.fillRect(140, 68, Math.ceil(320 * b.hp / b.maxHp), 9);
   ctx.fillStyle = "#070c20"; ctx.fillRect(299, 68, 2, 9);
   if (b.stun) {
     const x = clamp(b.x, 95, W - 95), y = Math.max(102, b.y - 62);
-    drawText("CHANCE!  ×2", x, y, { size: 17, color: GOLD });
+    drawLabel("CHANCE!  ×2", x, y, { size: 17, color: GOLD });
     ctx.fillStyle = GOLD; ctx.fillRect(x - 66, y + 7, 132 * b.stun / STUN_TIME, 3);
   }
   if (b.star && !b.star.back) {
     const x = clamp(b.star.x, 68, W - 68), y = b.star.y + 45;
     ctx.fillStyle = "#1a1022df"; ctx.fillRect(x - 64, y - 18, 128, 23);
-    drawText(T("starHint"), x, y, { size: 16, color: GOLD });
+    drawLabel(T("starHint"), x, y, { size: 16, color: GOLD });
   }
 }
 
@@ -2742,7 +2762,7 @@ function drawAce(x, y, t) {
     ctx.fillRect(edge - 1, y - 6, 2, 12);
     for (const dy of [-8, 6]) ctx.fillRect(edge - (sign > 0 ? 6 : 0), y + dy, 6, 2);
   }
-  drawText("ACE", x, y - 15, { size: 11, color: GOLD, spacing: 1 });
+  drawLabel("ACE", x, y - 15, { size: 11, color: GOLD, spacing: 1 });
 }
 
 function drawSquad(t) {
@@ -2885,7 +2905,7 @@ function drawScoreTable(t) {
   table.forEach((row, i) => {
     const y = 268 + i * 34;
     ctx.drawImage(row.img, 178 - row.img.width / 2, y - row.img.height / 2);
-    drawText(row.txt, 212, y + 5, { align: "left", size: 15, color: row.color });
+    drawLabel(row.txt, 212, y + 5, { align: "left", size: 15, color: row.color });
   });
 }
 
@@ -2895,7 +2915,7 @@ function drawAceDemo(t) {
   const hitX = 308;
   const x = hitX + 68 * Math.min(0, elapsed);
   const shipX = hitX + 94 * Math.max(0, 1 - t / 1.9);
-  drawText(T("aceHint"), W / 2, 259, { size: 15, color: GOLD });
+  drawLabel(T("aceHint"), W / 2, 259, { size: 15, color: GOLD });
   ctx.save();
   ctx.globalAlpha = clamp((4.2 - t) * 3, 0, 1);
   ctx.drawImage(SHIP_GLOW.img, shipX - 13 - SHIP_GLOW.pad, 371 - SHIP_GLOW.pad);
@@ -2926,7 +2946,7 @@ function drawAceDemo(t) {
       }
     }
   }
-  if (elapsed > 0) drawText("ACE! +100", W / 2, 327 - elapsed * 12, { size: 20, color: GOLD });
+  if (elapsed > 0) drawLabel("ACE! +100", W / 2, 327 - elapsed * 12, { size: 20, color: GOLD });
   ctx.restore();
 }
 
@@ -2941,18 +2961,18 @@ function drawTitle(t) {
   if (cycle < 4.2) drawAceDemo(cycle);
   else drawScoreTable(t);
 
-  drawText(T("titleCombo"), W / 2, 420, { size: 12, color: "#ffe066" });
-  drawText(T("titlePowerups"), W / 2, 440, { size: 12, color: "#7dff7a" });
-  drawText(T("titleBeam"), W / 2, 460, { size: 11, color: BEAM_COLOR });
+  drawLabel(T("titleCombo"), W / 2, 420, { size: 12, color: "#ffe066" });
+  drawLabel(T("titlePowerups"), W / 2, 440, { size: 12, color: "#7dff7a" });
+  drawLabel(T("titleBeam"), W / 2, 460, { size: 11, color: BEAM_COLOR });
 
   ctx.globalAlpha = 0.78 + 0.22 * Math.cos(t * 6);
-  drawText(T("titleStart"), W / 2, 500, { size: 20, color: "#ffe066" });
+  drawLabel(T("titleStart"), W / 2, 500, { size: 20, color: "#ffe066" });
   ctx.globalAlpha = 1;
-  drawText(T("titleMove"), W / 2, 530, { size: 12, color: "#8fa0d8" });
-  drawText(T("titleSpecial"), W / 2, 550, { size: 12, color: BEAM_COLOR });
-  drawText(T("titleWave"), W / 2, 572, { size: 12, color: "#ffe066" });
-  drawText(T("titleSystem"), W / 2, 596, { size: 11, color: "#8fa0d8" });
-  drawText(`v${VERSION}`, W - 10, H - 10, { align: "right", size: 10, color: "#5f6fa8" });
+  drawLabel(T("titleMove"), W / 2, 530, { size: 12, color: "#8fa0d8" });
+  drawLabel(T("titleSpecial"), W / 2, 550, { size: 12, color: BEAM_COLOR });
+  drawLabel(T("titleWave"), W / 2, 572, { size: 12, color: "#ffe066" });
+  drawLabel(T("titleSystem"), W / 2, 596, { size: 11, color: "#8fa0d8" });
+  drawLabel(`v${VERSION}`, W - 10, H - 10, { align: "right", size: 10, color: "#5f6fa8" });
 }
 
 function drawOverlay(t) {
@@ -2961,7 +2981,7 @@ function drawOverlay(t) {
       const bonus = aceBonus(form.aceHits);
       drawText(`ACE ${form.aceHits}/${ACE_THRESHOLDS.length}   ${bonus} PTS`, W / 2, 242, { size: 16, color: GOLD });
     }
-    drawText("WAVE CLEAR!", W / 2, 290, { size: 30, color: "#7dff7a", weight: 900 });
+    drawLabel("WAVE CLEAR!", W / 2, 290, { size: 30, color: "#7dff7a", weight: 900 });
     if (perfectBonus > 0) {
       drawText(`PERFECT! +${perfectBonus}`, W / 2, 326, { size: 17, color: "#ffe066" });
     }
@@ -2977,10 +2997,10 @@ function drawOverlay(t) {
     drawText(`HI-SCORE ${pad6(hi)}`, W / 2, 326, { size: 14, color: "#8fa0d8" });
     drawText(`WAVE ${wave}  ACES ${totalAces}  MAX COMBO ×${maxMult}`, W / 2, 352, { size: 14, color: "#cfd8ff" });
     if (newRecord && Math.floor(t * 3) % 2 === 0) {
-      drawText("NEW RECORD!", W / 2, 386, { size: 16, color: "#ffe066" });
+      drawLabel("NEW RECORD!", W / 2, 386, { size: 16, color: "#ffe066" });
     }
     if (stateT > 0.6 && Math.floor(t * 2) % 2 === 0) {
-      drawText(T("retry"), W / 2, 430, { size: 16, color: "#ffe066" });
+      drawLabel(T("retry"), W / 2, 430, { size: 16, color: "#ffe066" });
     }
   }
   if (paused) {

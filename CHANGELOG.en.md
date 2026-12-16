@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Reduced drawing work by placing nebulae on whole pixels and reusing images of recurring dot-font labels on the title screen and HUD. During screen shake the game draws letters directly to preserve their edges.
 - Split combat into steps for movement, firing, collision detection and wave completion. Each formation now defines its layout and flight path together. Updated both source guides and added tests that compare their excerpts with the source files.
 - Bomb and laser kills now score in formation row and column order, with escorts counted immediately after their ace. An ace kill keeps its full 55 ms freeze when other enemies fall at the same time.
 - Lumina, the star-eating jellyfish, replaces the battleship every fifth wave. Shoot the golden star back to stun Lumina for 2.25 seconds and deal double damage with shots and lasers. At half health Lumina gains a second strike lane and a wider fan of bullets.

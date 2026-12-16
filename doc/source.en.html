@@ -305,7 +305,7 @@ td.mono { font-size: .86em; }
       <tr><td class="mono">L1784</td><td>Barriers</td><td>How the green shields crumble</td><td><a href="#s10">10</a></td></tr>
       <tr><td class="mono">L1850</td><td>Update</td><td>Difficulty curve and per-frame simulation: movement, firing, collisions, wave clear and the next wave</td><td><a href="#s07">07</a> <a href="#s09">09</a> <a href="#s14">14</a></td></tr>
       <tr><td class="mono">L2314</td><td>Draw</td><td>Background, enemies, player, HUD and every screen</td><td><a href="#s04">04</a> <a href="#s17">17</a></td></tr>
-      <tr><td class="mono">L3037</td><td>Main loop</td><td>Update and draw, about 60 times a second</td><td><a href="#s02">02</a></td></tr>
+      <tr><td class="mono">L3057</td><td>Main loop</td><td>Update and draw, about 60 times a second</td><td><a href="#s02">02</a></td></tr>
     </tbody>
   </table></div>
 
@@ -348,47 +348,47 @@ td.mono { font-size: .86em; }
   <h2><span class="num">CHAPTER 02</span> The game loop — a heartbeat at 60 Hz</h2>
   <p class="tagline">The last forty or so lines of the file drive the entire game.</p>
 
-  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L3039–3079</span><span class="ttl">the whole main loop</span></div><pre><code><span class="ln">3039</span><span class="t-k">let</span> last = performance.<span class="t-f">now</span>();
-<span class="ln">3040</span><span class="t-k">let</span> rafId = <span class="t-n">0</span>; <span class="t-c">// 予約中の requestAnimationFrame。0 ならループは止まっている</span>
-<span class="ln">3041</span><span class="t-c">// 描画の目標間隔。プレイ中は 60fps、動きの少ないタイトルとゲームオーバーは 30fps に抑える。</span>
-<span class="ln">3042</span><span class="t-c">// 120Hz・144Hz などの画面では requestAnimationFrame がもっと頻繁に呼ばれるので、間引いて更新と描画の回数を減らす</span>
-<span class="ln">3043</span><span class="t-c">// (動きは経過時間 dt で進めるので、間引いても速さは変わらない)。</span>
-<span class="ln">3044</span><span class="t-k">const</span> <span class="t-u">PLAY_FRAME_MS</span> = <span class="t-n">1000</span> / <span class="t-n">60</span>, <span class="t-u">IDLE_FRAME_MS</span> = <span class="t-n">1000</span> / <span class="t-n">30</span>;
-<span class="ln">3045</span><span class="t-k">let</span> vsyncMs = <span class="t-n">1000</span> / <span class="t-n">60</span>, lastVsync = last; <span class="t-c">// 画面の更新間隔の推定値(rAF が呼ばれる間隔の移動平均)と、直前に呼ばれた時刻</span>
-<span class="ln">3046</span>
-<span class="ln">3047</span><span class="t-k">function</span> <span class="t-f">frame</span>(now) {
-<span class="ln">3048</span>  rafId = <span class="t-n">0</span>;
-<span class="ln">3049</span>  <span class="t-k">const</span> gap = now - lastVsync;
-<span class="ln">3050</span>  lastVsync = now;
-<span class="ln">3051</span>  <span class="t-k">if</span> (gap &gt; <span class="t-n">0</span> &amp;&amp; gap &lt; <span class="t-n">50</span>) vsyncMs += (gap - vsyncMs) * <span class="t-n">0.1</span>; <span class="t-c">// ポーズ明けなどの長い間隔は推定に使わない</span>
-<span class="ln">3052</span>  <span class="t-c">// 目標間隔に収まる回数(60Hz のプレイ中は 1、120Hz なら 2)ごとに描く。90Hz や 100Hz は毎回描き、60fps を下回らせない。</span>
-<span class="ln">3053</span>  <span class="t-c">// 判定には半回分の余裕を持たせ、呼ばれる時刻の揺れで描くはずの回を飛ばさないようにする。</span>
-<span class="ln">3054</span>  <span class="t-k">const</span> target = state === <span class="t-s">"title"</span> || state === <span class="t-s">"gameover"</span> ? <span class="t-u">IDLE_FRAME_MS</span> : <span class="t-u">PLAY_FRAME_MS</span>;
-<span class="ln">3055</span>  <span class="t-k">const</span> every = Math.<span class="t-f">max</span>(<span class="t-n">1</span>, Math.<span class="t-f">floor</span>(target / vsyncMs + <span class="t-n">0.15</span>));
-<span class="ln">3056</span>  <span class="t-k">if</span> (now - last &lt; (every - <span class="t-n">0.5</span>) * vsyncMs) {
-<span class="ln">3057</span>    rafId = <span class="t-f">requestAnimationFrame</span>(frame);
-<span class="ln">3058</span>    <span class="t-k">return</span>;
-<span class="ln">3059</span>  }
-<span class="ln">3060</span>  <span class="t-k">const</span> dt = Math.<span class="t-f">min</span>((now - last) / <span class="t-n">1000</span>, <span class="t-n">0.05</span>);
-<span class="ln">3061</span>  last = now;
-<span class="ln">3062</span>  <span class="t-k">if</span> (!paused) <span class="t-f">update</span>(dt);
-<span class="ln">3063</span>  <span class="t-f">draw</span>(now / <span class="t-n">1000</span>);
-<span class="ln">3064</span>  <span class="t-c">// ポーズ中は静止画のままにしてループを止める。再開は setPaused(false) → ensureLoop()。</span>
-<span class="ln">3065</span>  <span class="t-k">if</span> (!paused) rafId = <span class="t-f">requestAnimationFrame</span>(frame);
-<span class="ln">3066</span>}
-<span class="ln">3067</span>
-<span class="ln">3068</span><span class="t-k">function</span> <span class="t-f">ensureLoop</span>() {
-<span class="ln">3069</span>  <span class="t-k">if</span> (rafId || paused) <span class="t-k">return</span>;
-<span class="ln">3070</span>  last = performance.<span class="t-f">now</span>();
-<span class="ln">3071</span>  rafId = <span class="t-f">requestAnimationFrame</span>(frame);
-<span class="ln">3072</span>}
-<span class="ln">3073</span>
-<span class="ln">3074</span><span class="t-c">// ポーズ中はループが止まっているので、表示に関わる設定を変えた時は 1 フレームだけ描き直す。</span>
-<span class="ln">3075</span><span class="t-k">function</span> <span class="t-f">redrawIfPaused</span>() {
-<span class="ln">3076</span>  <span class="t-k">if</span> (paused) <span class="t-f">draw</span>(performance.<span class="t-f">now</span>() / <span class="t-n">1000</span>);
-<span class="ln">3077</span>}
-<span class="ln">3078</span>
-<span class="ln">3079</span><span class="t-f">ensureLoop</span>();</code></pre></div>
+  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L3059–3099</span><span class="ttl">the whole main loop</span></div><pre><code><span class="ln">3059</span><span class="t-k">let</span> last = performance.<span class="t-f">now</span>();
+<span class="ln">3060</span><span class="t-k">let</span> rafId = <span class="t-n">0</span>; <span class="t-c">// 予約中の requestAnimationFrame。0 ならループは止まっている</span>
+<span class="ln">3061</span><span class="t-c">// 描画の目標間隔。プレイ中は 60fps、動きの少ないタイトルとゲームオーバーは 30fps に抑える。</span>
+<span class="ln">3062</span><span class="t-c">// 120Hz・144Hz などの画面では requestAnimationFrame がもっと頻繁に呼ばれるので、間引いて更新と描画の回数を減らす</span>
+<span class="ln">3063</span><span class="t-c">// (動きは経過時間 dt で進めるので、間引いても速さは変わらない)。</span>
+<span class="ln">3064</span><span class="t-k">const</span> <span class="t-u">PLAY_FRAME_MS</span> = <span class="t-n">1000</span> / <span class="t-n">60</span>, <span class="t-u">IDLE_FRAME_MS</span> = <span class="t-n">1000</span> / <span class="t-n">30</span>;
+<span class="ln">3065</span><span class="t-k">let</span> vsyncMs = <span class="t-n">1000</span> / <span class="t-n">60</span>, lastVsync = last; <span class="t-c">// 画面の更新間隔の推定値(rAF が呼ばれる間隔の移動平均)と、直前に呼ばれた時刻</span>
+<span class="ln">3066</span>
+<span class="ln">3067</span><span class="t-k">function</span> <span class="t-f">frame</span>(now) {
+<span class="ln">3068</span>  rafId = <span class="t-n">0</span>;
+<span class="ln">3069</span>  <span class="t-k">const</span> gap = now - lastVsync;
+<span class="ln">3070</span>  lastVsync = now;
+<span class="ln">3071</span>  <span class="t-k">if</span> (gap &gt; <span class="t-n">0</span> &amp;&amp; gap &lt; <span class="t-n">50</span>) vsyncMs += (gap - vsyncMs) * <span class="t-n">0.1</span>; <span class="t-c">// ポーズ明けなどの長い間隔は推定に使わない</span>
+<span class="ln">3072</span>  <span class="t-c">// 目標間隔に収まる回数(60Hz のプレイ中は 1、120Hz なら 2)ごとに描く。90Hz や 100Hz は毎回描き、60fps を下回らせない。</span>
+<span class="ln">3073</span>  <span class="t-c">// 判定には半回分の余裕を持たせ、呼ばれる時刻の揺れで描くはずの回を飛ばさないようにする。</span>
+<span class="ln">3074</span>  <span class="t-k">const</span> target = state === <span class="t-s">"title"</span> || state === <span class="t-s">"gameover"</span> ? <span class="t-u">IDLE_FRAME_MS</span> : <span class="t-u">PLAY_FRAME_MS</span>;
+<span class="ln">3075</span>  <span class="t-k">const</span> every = Math.<span class="t-f">max</span>(<span class="t-n">1</span>, Math.<span class="t-f">floor</span>(target / vsyncMs + <span class="t-n">0.15</span>));
+<span class="ln">3076</span>  <span class="t-k">if</span> (now - last &lt; (every - <span class="t-n">0.5</span>) * vsyncMs) {
+<span class="ln">3077</span>    rafId = <span class="t-f">requestAnimationFrame</span>(frame);
+<span class="ln">3078</span>    <span class="t-k">return</span>;
+<span class="ln">3079</span>  }
+<span class="ln">3080</span>  <span class="t-k">const</span> dt = Math.<span class="t-f">min</span>((now - last) / <span class="t-n">1000</span>, <span class="t-n">0.05</span>);
+<span class="ln">3081</span>  last = now;
+<span class="ln">3082</span>  <span class="t-k">if</span> (!paused) <span class="t-f">update</span>(dt);
+<span class="ln">3083</span>  <span class="t-f">draw</span>(now / <span class="t-n">1000</span>);
+<span class="ln">3084</span>  <span class="t-c">// ポーズ中は静止画のままにしてループを止める。再開は setPaused(false) → ensureLoop()。</span>
+<span class="ln">3085</span>  <span class="t-k">if</span> (!paused) rafId = <span class="t-f">requestAnimationFrame</span>(frame);
+<span class="ln">3086</span>}
+<span class="ln">3087</span>
+<span class="ln">3088</span><span class="t-k">function</span> <span class="t-f">ensureLoop</span>() {
+<span class="ln">3089</span>  <span class="t-k">if</span> (rafId || paused) <span class="t-k">return</span>;
+<span class="ln">3090</span>  last = performance.<span class="t-f">now</span>();
+<span class="ln">3091</span>  rafId = <span class="t-f">requestAnimationFrame</span>(frame);
+<span class="ln">3092</span>}
+<span class="ln">3093</span>
+<span class="ln">3094</span><span class="t-c">// ポーズ中はループが止まっているので、表示に関わる設定を変えた時は 1 フレームだけ描き直す。</span>
+<span class="ln">3095</span><span class="t-k">function</span> <span class="t-f">redrawIfPaused</span>() {
+<span class="ln">3096</span>  <span class="t-k">if</span> (paused) <span class="t-f">draw</span>(performance.<span class="t-f">now</span>() / <span class="t-n">1000</span>);
+<span class="ln">3097</span>}
+<span class="ln">3098</span>
+<span class="ln">3099</span><span class="t-f">ensureLoop</span>();</code></pre></div>
 
   <p><code>frame</code> does five things.</p>
   <ol>
@@ -619,6 +619,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
     <li><strong>One fill per string.</strong> Every rectangle of every letter is added to a single path and filled once. That is fewer draw calls, and when a glow (<code>shadowBlur</code>) is on, as for the title logo, it is applied once to the whole word.</li>
     <li><strong>Japanese.</strong> A string that contains anything the font lacks — Japanese, in practice — is drawn entirely with <code>fillText</code> in <code>SYSTEM_FONT</code>, a list of clean monospace fonts per OS (the same list as the page’s CSS). Mixing 7-pixel letters with full-size kana in one line would look uneven.</li>
   </ul>
+  <p>For recurring labels such as <code>SCORE</code> and the English title instructions, <code>drawLabel</code> keeps a small canvas for each combination of text, scale, spacing and colour. Each frame can place that image at a different position or opacity. Scores and popups change frequently, so the game draws them directly. It also draws Japanese text directly and bypasses the cache during screen shake to preserve the edges of the letters.</p>
   <p>The real work is in <code>drawTextOn</code>, which takes the target context <code>g</code> as its first argument; <code>drawText</code> is a one-liner that passes <code>ctx</code>.
     The split lets the same function draw onto the off-screen canvases used for pre-rendered text such as the title logo (<a href="#s05">chapter 05</a>).</p>
 
@@ -633,29 +634,29 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 
   <h3>Draw order is stacking order</h3>
   <p>Whatever is drawn later ends up on top. <code>draw()</code> goes background → game → HUD → overlays (pause, game over).</p>
-  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L3013–3035</span></div><pre><code><span class="ln">3013</span><span class="t-k">function</span> <span class="t-f">draw</span>(t) {
-<span class="ln">3014</span>  <span class="t-f">refreshActionButtons</span>();
-<span class="ln">3015</span>  <span class="t-c">// 空の画像は不透明で全面を覆うので、下地を塗るのは画面を揺らして端がずれる時だけでよい。</span>
-<span class="ln">3016</span>  <span class="t-k">if</span> (shake &gt; <span class="t-n">0</span>) {
-<span class="ln">3017</span>    ctx.fillStyle = <span class="t-s">"#04050c"</span>;
-<span class="ln">3018</span>    ctx.<span class="t-f">fillRect</span>(<span class="t-n">0</span>, <span class="t-n">0</span>, W, H);
-<span class="ln">3019</span>  }
-<span class="ln">3020</span>
-<span class="ln">3021</span>  ctx.<span class="t-f">save</span>();
-<span class="ln">3022</span>  <span class="t-k">if</span> (shake &gt; <span class="t-n">0</span>) ctx.<span class="t-f">translate</span>(<span class="t-f">rand</span>(-<span class="t-n">1</span>, <span class="t-n">1</span>) * shake * <span class="t-n">10</span>, <span class="t-f">rand</span>(-<span class="t-n">1</span>, <span class="t-n">1</span>) * shake * <span class="t-n">10</span>);
-<span class="ln">3023</span>
-<span class="ln">3024</span>  <span class="t-f">drawBackground</span>(t);
-<span class="ln">3025</span>
-<span class="ln">3026</span>  <span class="t-k">if</span> (state === <span class="t-s">"title"</span>) {
-<span class="ln">3027</span>    <span class="t-f">drawTitle</span>(t);
-<span class="ln">3028</span>  } <span class="t-k">else</span> {
-<span class="ln">3029</span>    <span class="t-f">drawGame</span>(t);
-<span class="ln">3030</span>    <span class="t-f">drawHud</span>();
-<span class="ln">3031</span>    <span class="t-k">if</span> (boss) <span class="t-f">drawBossHud</span>();
-<span class="ln">3032</span>    <span class="t-f">drawOverlay</span>(t);
-<span class="ln">3033</span>  }
-<span class="ln">3034</span>  ctx.<span class="t-f">restore</span>();
-<span class="ln">3035</span>}</code></pre></div>
+  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L3033–3055</span></div><pre><code><span class="ln">3033</span><span class="t-k">function</span> <span class="t-f">draw</span>(t) {
+<span class="ln">3034</span>  <span class="t-f">refreshActionButtons</span>();
+<span class="ln">3035</span>  <span class="t-c">// 空の画像は不透明で全面を覆うので、下地を塗るのは画面を揺らして端がずれる時だけでよい。</span>
+<span class="ln">3036</span>  <span class="t-k">if</span> (shake &gt; <span class="t-n">0</span>) {
+<span class="ln">3037</span>    ctx.fillStyle = <span class="t-s">"#04050c"</span>;
+<span class="ln">3038</span>    ctx.<span class="t-f">fillRect</span>(<span class="t-n">0</span>, <span class="t-n">0</span>, W, H);
+<span class="ln">3039</span>  }
+<span class="ln">3040</span>
+<span class="ln">3041</span>  ctx.<span class="t-f">save</span>();
+<span class="ln">3042</span>  <span class="t-k">if</span> (shake &gt; <span class="t-n">0</span>) ctx.<span class="t-f">translate</span>(<span class="t-f">rand</span>(-<span class="t-n">1</span>, <span class="t-n">1</span>) * shake * <span class="t-n">10</span>, <span class="t-f">rand</span>(-<span class="t-n">1</span>, <span class="t-n">1</span>) * shake * <span class="t-n">10</span>);
+<span class="ln">3043</span>
+<span class="ln">3044</span>  <span class="t-f">drawBackground</span>(t);
+<span class="ln">3045</span>
+<span class="ln">3046</span>  <span class="t-k">if</span> (state === <span class="t-s">"title"</span>) {
+<span class="ln">3047</span>    <span class="t-f">drawTitle</span>(t);
+<span class="ln">3048</span>  } <span class="t-k">else</span> {
+<span class="ln">3049</span>    <span class="t-f">drawGame</span>(t);
+<span class="ln">3050</span>    <span class="t-f">drawHud</span>();
+<span class="ln">3051</span>    <span class="t-k">if</span> (boss) <span class="t-f">drawBossHud</span>();
+<span class="ln">3052</span>    <span class="t-f">drawOverlay</span>(t);
+<span class="ln">3053</span>  }
+<span class="ln">3054</span>  ctx.<span class="t-f">restore</span>();
+<span class="ln">3055</span>}</code></pre></div>
   <p>The bottom layer, the nebula sky image, is opaque and covers the whole canvas, so it paints over the previous frame by itself.
     Only while the screen shakes, when the shifted image would leave a gap at the edge, does <code>draw()</code> fill the background colour first.</p>
   <div class="box"><span class="lbl"><span class="kind">BEGINNER NOTE</span>save / restore and translate</span>
@@ -821,10 +822,10 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 <span class="ln">729</span>  <span class="t-f">paintTitleLogo</span>(g, <span class="t-k">false</span>);
 <span class="ln">730</span>  <span class="t-f">drawTextOn</span>(g, <span class="t-s">"- NEON ARCADE EDITION -"</span>, W / <span class="t-n">2</span>, <span class="t-n">222</span> - <span class="t-u">TITLE_LOGO_Y</span>, { size: <span class="t-n">11</span>, color: <span class="t-s">"#ff6ad5"</span>, spacing: <span class="t-n">3</span> });
 <span class="ln">731</span>});</code></pre></div>
-  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L2936–2939</span><span class="ttl">inside drawTitle(): the glow pulses by varying its alpha</span></div><pre><code><span class="ln">2936</span>  ctx.globalAlpha = <span class="t-n">0.7</span> + <span class="t-n">0.3</span> * Math.<span class="t-f">sin</span>(t * <span class="t-n">2</span>); <span class="t-c">// 光彩の脈動</span>
-<span class="ln">2937</span>  ctx.<span class="t-f">drawImage</span>(<span class="t-u">TITLE_GLOW</span>, <span class="t-n">0</span>, <span class="t-u">TITLE_LOGO_Y</span>);
-<span class="ln">2938</span>  ctx.globalAlpha = <span class="t-n">1</span>;
-<span class="ln">2939</span>  ctx.<span class="t-f">drawImage</span>(<span class="t-u">TITLE_TEXT</span>, <span class="t-n">0</span>, <span class="t-u">TITLE_LOGO_Y</span>);</code></pre></div>
+  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L2956–2959</span><span class="ttl">inside drawTitle(): the glow pulses by varying its alpha</span></div><pre><code><span class="ln">2956</span>  ctx.globalAlpha = <span class="t-n">0.7</span> + <span class="t-n">0.3</span> * Math.<span class="t-f">sin</span>(t * <span class="t-n">2</span>); <span class="t-c">// 光彩の脈動</span>
+<span class="ln">2957</span>  ctx.<span class="t-f">drawImage</span>(<span class="t-u">TITLE_GLOW</span>, <span class="t-n">0</span>, <span class="t-u">TITLE_LOGO_Y</span>);
+<span class="ln">2958</span>  ctx.globalAlpha = <span class="t-n">1</span>;
+<span class="ln">2959</span>  ctx.<span class="t-f">drawImage</span>(<span class="t-u">TITLE_TEXT</span>, <span class="t-n">0</span>, <span class="t-u">TITLE_LOGO_Y</span>);</code></pre></div>
   <p>Drawing it is two <code>drawImage</code> calls: the glow with a pulsing <code>globalAlpha</code>, then the letters on top. Varying the alpha reads as a pulse just as well as varying the blur radius did.
     The GAME OVER text (<code>GAMEOVER_TEXT</code>) and Lumina’s bell (<code>bells</code>, <a href="#s15">chapter 15</a>) are made the same way,
     and the link laser (<a href="#s13">chapter 13</a>) and the alien formation (<a href="#s17">chapter 17</a>) extend the idea to “redraw only when something changes”.
@@ -1552,7 +1553,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
     It preserves held input, so if you keep the fire button held you go on firing as soon as you respawn.</p>
   <div class="box"><span class="lbl"><span class="kind">BEGINNER NOTE</span>The invulnerability flicker</span>
     <p>The flicker after respawning comes from this single line in the draw code. <code>Math.floor(t * 12) % 2</code> alternates between 0 and 1 twelve times a second; skipping the draw on even values makes the ship blink.</p>
-    <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L2837–2837</span><span class="ttl">inside drawGame()</span></div><pre><code><span class="ln">2837</span>  <span class="t-k">if</span> (player.alive &amp;&amp; !(player.inv &gt; <span class="t-n">0</span> &amp;&amp; Math.<span class="t-f">floor</span>(t * <span class="t-n">12</span>) % <span class="t-n">2</span> === <span class="t-n">0</span>)) {</code></pre></div>
+    <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L2857–2857</span><span class="ttl">inside drawGame()</span></div><pre><code><span class="ln">2857</span>  <span class="t-k">if</span> (player.alive &amp;&amp; !(player.inv &gt; <span class="t-n">0</span> &amp;&amp; Math.<span class="t-f">floor</span>(t * <span class="t-n">12</span>) % <span class="t-n">2</span> === <span class="t-n">0</span>)) {</code></pre></div>
   </div>
 </section>
 
@@ -1925,17 +1926,17 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
   <p>A hit that the shield did not absorb (a miss) takes away <code>BEAM_LOSS</code> = 2 cannons instead of all of them, so four become two and one becomes zero (<code>Math.max</code> stops it at 0).
     Because only the first <code>active.beam</code> entries are used, the outermost cannons go first. The cannons that remain carry over to the respawned ship and to the next wave.</p>
   <p>The draw code connects ship and cannons with short lines to show that they are linked.</p>
-  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L2840–2850</span><span class="ttl">inside drawGame(): the connecting lines and the cannons</span></div><pre><code><span class="ln">2840</span>    <span class="t-k">for</span> (<span class="t-k">let</span> i = <span class="t-n">0</span>; i &lt; active.beam; i++) {
-<span class="ln">2841</span>      <span class="t-k">const</span> offset = <span class="t-u">BEAM_OFFSETS</span>[i];
-<span class="ln">2842</span>      <span class="t-k">const</span> inner = i &lt; <span class="t-n">2</span> ? Math.<span class="t-f">sign</span>(offset) * <span class="t-n">10</span> : <span class="t-u">BEAM_OFFSETS</span>[i - <span class="t-n">2</span>];
-<span class="ln">2843</span>      ctx.<span class="t-f">beginPath</span>();
-<span class="ln">2844</span>      ctx.<span class="t-f">moveTo</span>(player.x + inner, <span class="t-u">PLAYER_Y</span> + <span class="t-n">11</span>);
-<span class="ln">2845</span>      ctx.<span class="t-f">lineTo</span>(player.x + offset, <span class="t-u">PLAYER_Y</span> + <span class="t-n">11</span>);
-<span class="ln">2846</span>      ctx.<span class="t-f">stroke</span>();
-<span class="ln">2847</span>    }
-<span class="ln">2848</span>    <span class="t-k">for</span> (<span class="t-k">let</span> i = <span class="t-n">0</span>; i &lt; active.beam; i++) {
-<span class="ln">2849</span>      ctx.<span class="t-f">drawImage</span>(<span class="t-u">CANNON_IMG</span>, player.x + <span class="t-u">BEAM_OFFSETS</span>[i] - <span class="t-n">5</span>, <span class="t-u">PLAYER_Y</span> - <span class="t-n">4</span>);
-<span class="ln">2850</span>    }</code></pre></div>
+  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L2860–2870</span><span class="ttl">inside drawGame(): the connecting lines and the cannons</span></div><pre><code><span class="ln">2860</span>    <span class="t-k">for</span> (<span class="t-k">let</span> i = <span class="t-n">0</span>; i &lt; active.beam; i++) {
+<span class="ln">2861</span>      <span class="t-k">const</span> offset = <span class="t-u">BEAM_OFFSETS</span>[i];
+<span class="ln">2862</span>      <span class="t-k">const</span> inner = i &lt; <span class="t-n">2</span> ? Math.<span class="t-f">sign</span>(offset) * <span class="t-n">10</span> : <span class="t-u">BEAM_OFFSETS</span>[i - <span class="t-n">2</span>];
+<span class="ln">2863</span>      ctx.<span class="t-f">beginPath</span>();
+<span class="ln">2864</span>      ctx.<span class="t-f">moveTo</span>(player.x + inner, <span class="t-u">PLAYER_Y</span> + <span class="t-n">11</span>);
+<span class="ln">2865</span>      ctx.<span class="t-f">lineTo</span>(player.x + offset, <span class="t-u">PLAYER_Y</span> + <span class="t-n">11</span>);
+<span class="ln">2866</span>      ctx.<span class="t-f">stroke</span>();
+<span class="ln">2867</span>    }
+<span class="ln">2868</span>    <span class="t-k">for</span> (<span class="t-k">let</span> i = <span class="t-n">0</span>; i &lt; active.beam; i++) {
+<span class="ln">2869</span>      ctx.<span class="t-f">drawImage</span>(<span class="t-u">CANNON_IMG</span>, player.x + <span class="t-u">BEAM_OFFSETS</span>[i] - <span class="t-n">5</span>, <span class="t-u">PLAYER_Y</span> - <span class="t-n">4</span>);
+<span class="ln">2870</span>    }</code></pre></div>
   <figure class="shot plain narrow"><span class="frame"><img src="img/bottom.png" alt="The bottom of the screen: remaining lives and the B 4/4 cannon counter" loading="lazy"></span><figcaption>The very bottom of the screen: life icons, then the number of linked cannons, “B 4/4”</figcaption></figure>
 </section>
 
@@ -2017,22 +2018,22 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 <span class="ln">910</span><span class="t-c">// ルミナがひるんだときに照射すると、移動する相手を追う必要がない。</span>
 <span class="ln">911</span><span class="t-k">const</span> <span class="t-u">LASER_MOVE</span> = <span class="t-n">70</span>;</code></pre></div>
   <p>At 70 pixels per second the ship covers about 84 pixels during the 1.2-second beam — two or three columns of the formation. Lumina can swim faster, so stun her before firing. The slowdown itself is applied in <code>updatePlayer</code> (<a href="#s08">chapter 08</a>).</p>
-  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L2718–2733</span></div><pre><code><span class="ln">2718</span><span class="t-k">function</span> <span class="t-f">drawSpecials</span>(t) {
-<span class="ln">2719</span>  <span class="t-k">if</span> (special.bombT &gt; <span class="t-n">0</span>) {
-<span class="ln">2720</span>    ctx.fillStyle = <span class="t-s">`rgba(255,224,102,${special.bombT * 0.22})`</span>;
-<span class="ln">2721</span>    ctx.<span class="t-f">fillRect</span>(<span class="t-n">0</span>, <span class="t-n">58</span>, W, <span class="t-u">GROUND_Y</span> - <span class="t-n">58</span>);
-<span class="ln">2722</span>  }
-<span class="ln">2723</span>  <span class="t-k">if</span> (special.laserT &lt;= <span class="t-n">0</span> || !player.alive) <span class="t-k">return</span>;
-<span class="ln">2724</span>  <span class="t-k">const</span> width = special.laserW, x = player.x, strip = <span class="t-f">laserStrip</span>(width);
-<span class="ln">2725</span>  <span class="t-c">// ルミナの表情と倍率を隠さないよう、命中時は傘の下端で発光させる。</span>
-<span class="ln">2726</span>  <span class="t-k">const</span> onTarget = boss &amp;&amp; Math.<span class="t-f">abs</span>(x - boss.x) &lt; (<span class="t-f">bossRect</span>().w + width) / <span class="t-n">2</span>;
-<span class="ln">2727</span>  <span class="t-k">const</span> top = onTarget ? Math.<span class="t-f">round</span>(boss.y + <span class="t-n">33</span>) : boss ? <span class="t-n">84</span> : <span class="t-n">58</span>;
-<span class="ln">2728</span>  ctx.globalCompositeOperation = <span class="t-s">"lighter"</span>;
-<span class="ln">2729</span>  <span class="t-f">drawLaserColumn</span>(strip, x, top, <span class="t-u">PLAYER_Y</span>);
-<span class="ln">2730</span>  <span class="t-k">if</span> (onTarget) ctx.<span class="t-f">drawImage</span>(starGlow, x - <span class="t-n">36</span>, top - <span class="t-n">36</span>);
-<span class="ln">2731</span>  <span class="t-k">if</span> (active.beam &gt; <span class="t-n">0</span>) ctx.<span class="t-f">drawImage</span>(<span class="t-f">linkWire</span>(active.beam), x - <span class="t-u">LINK_REACH</span> - <span class="t-u">LINK_PAD</span>, <span class="t-u">PLAYER_Y</span> - <span class="t-u">LINK_TOP</span> - <span class="t-u">LINK_PAD</span>);
-<span class="ln">2732</span>  ctx.globalCompositeOperation = <span class="t-s">"source-over"</span>;
-<span class="ln">2733</span>}</code></pre></div>
+  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L2738–2753</span></div><pre><code><span class="ln">2738</span><span class="t-k">function</span> <span class="t-f">drawSpecials</span>(t) {
+<span class="ln">2739</span>  <span class="t-k">if</span> (special.bombT &gt; <span class="t-n">0</span>) {
+<span class="ln">2740</span>    ctx.fillStyle = <span class="t-s">`rgba(255,224,102,${special.bombT * 0.22})`</span>;
+<span class="ln">2741</span>    ctx.<span class="t-f">fillRect</span>(<span class="t-n">0</span>, <span class="t-n">58</span>, W, <span class="t-u">GROUND_Y</span> - <span class="t-n">58</span>);
+<span class="ln">2742</span>  }
+<span class="ln">2743</span>  <span class="t-k">if</span> (special.laserT &lt;= <span class="t-n">0</span> || !player.alive) <span class="t-k">return</span>;
+<span class="ln">2744</span>  <span class="t-k">const</span> width = special.laserW, x = player.x, strip = <span class="t-f">laserStrip</span>(width);
+<span class="ln">2745</span>  <span class="t-c">// ルミナの表情と倍率を隠さないよう、命中時は傘の下端で発光させる。</span>
+<span class="ln">2746</span>  <span class="t-k">const</span> onTarget = boss &amp;&amp; Math.<span class="t-f">abs</span>(x - boss.x) &lt; (<span class="t-f">bossRect</span>().w + width) / <span class="t-n">2</span>;
+<span class="ln">2747</span>  <span class="t-k">const</span> top = onTarget ? Math.<span class="t-f">round</span>(boss.y + <span class="t-n">33</span>) : boss ? <span class="t-n">84</span> : <span class="t-n">58</span>;
+<span class="ln">2748</span>  ctx.globalCompositeOperation = <span class="t-s">"lighter"</span>;
+<span class="ln">2749</span>  <span class="t-f">drawLaserColumn</span>(strip, x, top, <span class="t-u">PLAYER_Y</span>);
+<span class="ln">2750</span>  <span class="t-k">if</span> (onTarget) ctx.<span class="t-f">drawImage</span>(starGlow, x - <span class="t-n">36</span>, top - <span class="t-n">36</span>);
+<span class="ln">2751</span>  <span class="t-k">if</span> (active.beam &gt; <span class="t-n">0</span>) ctx.<span class="t-f">drawImage</span>(<span class="t-f">linkWire</span>(active.beam), x - <span class="t-u">LINK_REACH</span> - <span class="t-u">LINK_PAD</span>, <span class="t-u">PLAYER_Y</span> - <span class="t-u">LINK_TOP</span> - <span class="t-u">LINK_PAD</span>);
+<span class="ln">2752</span>  ctx.globalCompositeOperation = <span class="t-s">"source-over"</span>;
+<span class="ln">2753</span>}</code></pre></div>
   <p>The beam is three layers: a translucent purple halo, a denser purple body, and a white core. <code>shadowBlur</code> softens the edges and <code>"lighter"</code> (additive blending, <a href="#s17">chapter 17</a>) makes the background look burnt bright.
     Applying <code>shadowBlur</code> to a rectangle as tall as the screen every frame is expensive, though, so <code>laserStrip</code> pre-renders a short column once per width (<code>prerender</code>, <a href="#s05">chapter 05</a>) and <code>drawLaserColumn</code> stretches it into place.</p>
   <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L817–841</span><span class="ttl">a glowing column, pre-rendered once and pasted in three pieces</span></div><pre><code><span class="ln">817</span><span class="t-c">// 合体レーザーの光彩付きの柱。幅ごとに一度だけ短い柱を描いておき、上下の端(光彩のはみ出し)はそのまま、</span>
@@ -2105,24 +2106,24 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
   <h3>Wiring the HTML buttons</h3>
   <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L1706–1707</span><span class="ttl">the buttons just call the same functions</span></div><pre><code><span class="ln">1706</span>laserButton.<span class="t-f">addEventListener</span>(<span class="t-s">"click"</span>, () =&gt; { <span class="t-f">ac</span>(); <span class="t-f">activateLaser</span>(); });
 <span class="ln">1707</span>bombButton.<span class="t-f">addEventListener</span>(<span class="t-s">"click"</span>, () =&gt; { <span class="t-f">ac</span>(); <span class="t-f">activateBomb</span>(); });</code></pre></div>
-  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L2994–3011</span></div><pre><code><span class="ln">2994</span><span class="t-k">function</span> <span class="t-f">refreshActionButtons</span>() {
-<span class="ln">2995</span>  <span class="t-k">const</span> usable = <span class="t-f">canUseSpecial</span>();
-<span class="ln">2996</span>  <span class="t-k">const</span> laserOn = usable &amp;&amp; special.charge &gt;= <span class="t-u">LASER_MAX</span> &amp;&amp; special.laserT &lt;= <span class="t-n">0</span>;
-<span class="ln">2997</span>  <span class="t-k">const</span> bombOn = usable &amp;&amp; special.bombs &gt; <span class="t-n">0</span> &amp;&amp; special.bombT &lt;= <span class="t-n">0</span>;
-<span class="ln">2998</span>  <span class="t-k">const</span> gauge = Math.<span class="t-f">floor</span>(special.charge);
-<span class="ln">2999</span>  <span class="t-k">const</span> langChanged = lang !== shownButtons.lang;
-<span class="ln">3000</span>  <span class="t-k">if</span> (langChanged || laserOn !== shownButtons.laserOn || gauge !== shownButtons.gauge) {
-<span class="ln">3001</span>    shownButtons.laserOn = laserOn; shownButtons.gauge = gauge;
-<span class="ln">3002</span>    laserButton.disabled = !laserOn;
-<span class="ln">3003</span>    laserButton.textContent = <span class="t-f">T</span>(<span class="t-s">"laserBtn"</span>, gauge &gt;= <span class="t-u">LASER_MAX</span> ? <span class="t-s">"READY!"</span> : <span class="t-s">`${gauge}%`</span>);
-<span class="ln">3004</span>  }
-<span class="ln">3005</span>  <span class="t-k">if</span> (langChanged || bombOn !== shownButtons.bombOn || special.bombs !== shownButtons.bombs) {
-<span class="ln">3006</span>    shownButtons.bombOn = bombOn; shownButtons.bombs = special.bombs;
-<span class="ln">3007</span>    bombButton.disabled = !bombOn;
-<span class="ln">3008</span>    bombButton.textContent = <span class="t-f">T</span>(<span class="t-s">"bombBtn"</span>, special.bombs);
-<span class="ln">3009</span>  }
-<span class="ln">3010</span>  shownButtons.lang = lang;
-<span class="ln">3011</span>}</code></pre></div>
+  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L3014–3031</span></div><pre><code><span class="ln">3014</span><span class="t-k">function</span> <span class="t-f">refreshActionButtons</span>() {
+<span class="ln">3015</span>  <span class="t-k">const</span> usable = <span class="t-f">canUseSpecial</span>();
+<span class="ln">3016</span>  <span class="t-k">const</span> laserOn = usable &amp;&amp; special.charge &gt;= <span class="t-u">LASER_MAX</span> &amp;&amp; special.laserT &lt;= <span class="t-n">0</span>;
+<span class="ln">3017</span>  <span class="t-k">const</span> bombOn = usable &amp;&amp; special.bombs &gt; <span class="t-n">0</span> &amp;&amp; special.bombT &lt;= <span class="t-n">0</span>;
+<span class="ln">3018</span>  <span class="t-k">const</span> gauge = Math.<span class="t-f">floor</span>(special.charge);
+<span class="ln">3019</span>  <span class="t-k">const</span> langChanged = lang !== shownButtons.lang;
+<span class="ln">3020</span>  <span class="t-k">if</span> (langChanged || laserOn !== shownButtons.laserOn || gauge !== shownButtons.gauge) {
+<span class="ln">3021</span>    shownButtons.laserOn = laserOn; shownButtons.gauge = gauge;
+<span class="ln">3022</span>    laserButton.disabled = !laserOn;
+<span class="ln">3023</span>    laserButton.textContent = <span class="t-f">T</span>(<span class="t-s">"laserBtn"</span>, gauge &gt;= <span class="t-u">LASER_MAX</span> ? <span class="t-s">"READY!"</span> : <span class="t-s">`${gauge}%`</span>);
+<span class="ln">3024</span>  }
+<span class="ln">3025</span>  <span class="t-k">if</span> (langChanged || bombOn !== shownButtons.bombOn || special.bombs !== shownButtons.bombs) {
+<span class="ln">3026</span>    shownButtons.bombOn = bombOn; shownButtons.bombs = special.bombs;
+<span class="ln">3027</span>    bombButton.disabled = !bombOn;
+<span class="ln">3028</span>    bombButton.textContent = <span class="t-f">T</span>(<span class="t-s">"bombBtn"</span>, special.bombs);
+<span class="ln">3029</span>  }
+<span class="ln">3030</span>  shownButtons.lang = lang;
+<span class="ln">3031</span>}</code></pre></div>
   <p><code>refreshActionButtons</code> runs at the start of every <code>draw()</code> and keeps the buttons’ enabled state and labels (“READY!”, the bomb count) in sync.
     It writes to the HTML <strong>only when something changed</strong>, though: <code>shownButtons</code> remembers what was written last time, and identical content is skipped.</p>
   <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L92–93</span><span class="ttl">what the buttons currently show</span></div><pre><code><span class="ln">92</span><span class="t-c">// ボタンに直前に書いた内容。同じなら DOM に書き込まない(毎フレームの textContent 更新はレイアウト再計算を招く)。</span>
@@ -2180,20 +2181,20 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
   <p>A press during the clear display records the firing pointer’s ID. The first frame of the next wave uses it if the button is still down. The same applies to a held Space or Enter key during gameplay.</p>
 
   <h3>The clear screen</h3>
-  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L2958–2971</span><span class="ttl">drawOverlay(): the clear screen</span></div><pre><code><span class="ln">2958</span><span class="t-k">function</span> <span class="t-f">drawOverlay</span>(t) {
-<span class="ln">2959</span>  <span class="t-k">if</span> (state === <span class="t-s">"clear"</span>) {
-<span class="ln">2960</span>    <span class="t-k">if</span> (form.pattern) {
-<span class="ln">2961</span>      <span class="t-k">const</span> bonus = <span class="t-f">aceBonus</span>(form.aceHits);
-<span class="ln">2962</span>      <span class="t-f">drawText</span>(<span class="t-s">`ACE ${form.aceHits}/${ACE_THRESHOLDS.length}   ${bonus} PTS`</span>, <span class="t-u">W</span> / <span class="t-n">2</span>, <span class="t-n">242</span>, { size: <span class="t-n">16</span>, color: <span class="t-u">GOLD</span> });
-<span class="ln">2963</span>    }
-<span class="ln">2964</span>    <span class="t-f">drawText</span>(<span class="t-s">"WAVE CLEAR!"</span>, W / <span class="t-n">2</span>, <span class="t-n">290</span>, { size: <span class="t-n">30</span>, color: <span class="t-s">"#7dff7a"</span>, weight: <span class="t-n">900</span> });
-<span class="ln">2965</span>    <span class="t-k">if</span> (perfectBonus &gt; <span class="t-n">0</span>) {
-<span class="ln">2966</span>      <span class="t-f">drawText</span>(<span class="t-s">`PERFECT! +${perfectBonus}`</span>, W / <span class="t-n">2</span>, <span class="t-n">326</span>, { size: <span class="t-n">17</span>, color: <span class="t-s">"#ffe066"</span> });
-<span class="ln">2967</span>    }
-<span class="ln">2968</span>    <span class="t-f">drawText</span>(<span class="t-s">`NEXT: WAVE ${wave + 1}${patternFor(wave + 1) ? &quot;&quot; : &quot; / BOSS&quot;}`</span>, <span class="t-u">W</span> / <span class="t-n">2</span>, <span class="t-n">356</span>, { size: <span class="t-n">14</span>, color: <span class="t-s">&quot;#cfd8ff&quot;</span> });
-<span class="ln">2969</span>    <span class="t-c">// 新しい攻撃が始まるウェーブの前には、何が来るかを予告する(1UP! の表示 y=430〜 より上に収める)。</span>
-<span class="ln">2970</span>    <span class="t-k">const</span> news = <span class="t-u">WAVE_NEWS</span>[wave + <span class="t-n">1</span>];
-<span class="ln">2971</span>    <span class="t-k">if</span> (news) <span class="t-f">drawText</span>(<span class="t-u">T</span>(news), <span class="t-u">W</span> / <span class="t-n">2</span>, <span class="t-n">380</span>, { size: <span class="t-n">15</span>, color: <span class="t-s">"#ff8a9e"</span> });</code></pre></div>
+  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L2978–2991</span><span class="ttl">drawOverlay(): the clear screen</span></div><pre><code><span class="ln">2978</span><span class="t-k">function</span> <span class="t-f">drawOverlay</span>(t) {
+<span class="ln">2979</span>  <span class="t-k">if</span> (state === <span class="t-s">"clear"</span>) {
+<span class="ln">2980</span>    <span class="t-k">if</span> (form.pattern) {
+<span class="ln">2981</span>      <span class="t-k">const</span> bonus = <span class="t-f">aceBonus</span>(form.aceHits);
+<span class="ln">2982</span>      <span class="t-f">drawText</span>(<span class="t-s">`ACE ${form.aceHits}/${ACE_THRESHOLDS.length}   ${bonus} PTS`</span>, <span class="t-u">W</span> / <span class="t-n">2</span>, <span class="t-n">242</span>, { size: <span class="t-n">16</span>, color: <span class="t-u">GOLD</span> });
+<span class="ln">2983</span>    }
+<span class="ln">2984</span>    <span class="t-f">drawLabel</span>(<span class="t-s">"WAVE CLEAR!"</span>, W / <span class="t-n">2</span>, <span class="t-n">290</span>, { size: <span class="t-n">30</span>, color: <span class="t-s">"#7dff7a"</span>, weight: <span class="t-n">900</span> });
+<span class="ln">2985</span>    <span class="t-k">if</span> (perfectBonus &gt; <span class="t-n">0</span>) {
+<span class="ln">2986</span>      <span class="t-f">drawText</span>(<span class="t-s">`PERFECT! +${perfectBonus}`</span>, W / <span class="t-n">2</span>, <span class="t-n">326</span>, { size: <span class="t-n">17</span>, color: <span class="t-s">"#ffe066"</span> });
+<span class="ln">2987</span>    }
+<span class="ln">2988</span>    <span class="t-f">drawText</span>(<span class="t-s">`NEXT: WAVE ${wave + 1}${patternFor(wave + 1) ? &quot;&quot; : &quot; / BOSS&quot;}`</span>, <span class="t-u">W</span> / <span class="t-n">2</span>, <span class="t-n">356</span>, { size: <span class="t-n">14</span>, color: <span class="t-s">&quot;#cfd8ff&quot;</span> });
+<span class="ln">2989</span>    <span class="t-c">// 新しい攻撃が始まるウェーブの前には、何が来るかを予告する(1UP! の表示 y=430〜 より上に収める)。</span>
+<span class="ln">2990</span>    <span class="t-k">const</span> news = <span class="t-u">WAVE_NEWS</span>[wave + <span class="t-n">1</span>];
+<span class="ln">2991</span>    <span class="t-k">if</span> (news) <span class="t-f">drawText</span>(<span class="t-u">T</span>(news), <span class="t-u">W</span> / <span class="t-n">2</span>, <span class="t-n">380</span>, { size: <span class="t-n">15</span>, color: <span class="t-s">"#ff8a9e"</span> });</code></pre></div>
   <p><code>draw()</code> calls <code>drawOverlay</code> after <code>drawGame</code> and <code>drawHud</code>, so the text sits on top of the battlefield. <code>wave</code> has not been incremented yet, so the next wave is <code>wave + 1</code>.
     <code>makeWave()</code> turns every wave with <code>patternFor(wave) === null</code> into a boss wave, so the same test applied to <code>wave + 1</code> decides whether “ / BOSS” is appended.
     The PERFECT line only appears when <code>perfectBonus</code> is greater than 0.
@@ -2641,19 +2642,19 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
     A kill or a step of the walk animation changes the number, and only then does <code>refreshFormLayer</code> repaint the two canvases.
     <code>blitFormLayer</code> copies just the bounding box of the survivors, so the fewer aliens remain, the cheaper it gets. Flying aliens leave the block, so they are still drawn individually.
     The barriers use the same “redraw only when it changed” idea with a simple <code>dirty</code> flag (<a href="#s10">chapter 10</a>).</p>
-  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L2798–2807</span><span class="ttl">inside drawGame(): paste the body layer, then draw the flyers one by one</span></div><pre><code><span class="ln">2798</span>  <span class="t-f">blitFormLayer</span>(formLayer.sprite);
-<span class="ln">2799</span>  <span class="t-k">for</span> (<span class="t-k">const</span> a <span class="t-k">of</span> aliens) {
-<span class="ln">2800</span>    <span class="t-k">if</span> (!a.alive || !a.flight || a.flight.mode === <span class="t-s">"squad"</span>) continue;
-<span class="ln">2801</span>    <span class="t-k">const</span> ty = <span class="t-u">TYPES</span>[a.type], f = a.flight, warn = f.warning &gt; <span class="t-n">0</span>;
-<span class="ln">2802</span>    <span class="t-k">if</span> (f.mode === <span class="t-s">"rush"</span>) <span class="t-f">drawRushPath</span>(f, ty.w);
-<span class="ln">2803</span>    ctx.<span class="t-f">drawImage</span>(ty.img[form.anim], f.x, f.y);
-<span class="ln">2804</span>    ctx.strokeStyle = warn ? <span class="t-s">"#ffe066"</span> : <span class="t-s">"#ff9a5c"</span>; ctx.lineWidth = <span class="t-n">1</span>;
-<span class="ln">2805</span>    ctx.<span class="t-f">strokeRect</span>(f.x - <span class="t-n">3</span>, f.y - <span class="t-n">3</span>, ty.w + <span class="t-n">6</span>, ty.h + <span class="t-n">6</span>);
-<span class="ln">2806</span>    <span class="t-k">if</span> (warn) <span class="t-f">drawText</span>(<span class="t-s">"!"</span>, f.x + ty.w / <span class="t-n">2</span>, f.y - <span class="t-n">8</span>, { size: <span class="t-n">16</span>, color: <span class="t-s">"#ffe066"</span> });
-<span class="ln">2807</span>  }</code></pre></div>
+  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L2818–2827</span><span class="ttl">inside drawGame(): paste the body layer, then draw the flyers one by one</span></div><pre><code><span class="ln">2818</span>  <span class="t-f">blitFormLayer</span>(formLayer.sprite);
+<span class="ln">2819</span>  <span class="t-k">for</span> (<span class="t-k">const</span> a <span class="t-k">of</span> aliens) {
+<span class="ln">2820</span>    <span class="t-k">if</span> (!a.alive || !a.flight || a.flight.mode === <span class="t-s">"squad"</span>) continue;
+<span class="ln">2821</span>    <span class="t-k">const</span> ty = <span class="t-u">TYPES</span>[a.type], f = a.flight, warn = f.warning &gt; <span class="t-n">0</span>;
+<span class="ln">2822</span>    <span class="t-k">if</span> (f.mode === <span class="t-s">"rush"</span>) <span class="t-f">drawRushPath</span>(f, ty.w);
+<span class="ln">2823</span>    ctx.<span class="t-f">drawImage</span>(ty.img[form.anim], f.x, f.y);
+<span class="ln">2824</span>    ctx.strokeStyle = warn ? <span class="t-s">"#ffe066"</span> : <span class="t-s">"#ff9a5c"</span>; ctx.lineWidth = <span class="t-n">1</span>;
+<span class="ln">2825</span>    ctx.<span class="t-f">strokeRect</span>(f.x - <span class="t-n">3</span>, f.y - <span class="t-n">3</span>, ty.w + <span class="t-n">6</span>, ty.h + <span class="t-n">6</span>);
+<span class="ln">2826</span>    <span class="t-k">if</span> (warn) <span class="t-f">drawText</span>(<span class="t-s">"!"</span>, f.x + ty.w / <span class="t-n">2</span>, f.y - <span class="t-n">8</span>, { size: <span class="t-n">16</span>, color: <span class="t-s">"#ffe066"</span> });
+<span class="ln">2827</span>  }</code></pre></div>
 
   <h3>Shake and hit stop</h3>
-  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L3022–3022</span><span class="ttl">inside draw(): a random offset while shake is non-zero</span></div><pre><code><span class="ln">3022</span>  <span class="t-k">if</span> (shake &gt; <span class="t-n">0</span>) ctx.<span class="t-f">translate</span>(<span class="t-f">rand</span>(-<span class="t-n">1</span>, <span class="t-n">1</span>) * shake * <span class="t-n">10</span>, <span class="t-f">rand</span>(-<span class="t-n">1</span>, <span class="t-n">1</span>) * shake * <span class="t-n">10</span>);</code></pre></div>
+  <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L3042–3042</span><span class="ttl">inside draw(): a random offset while shake is non-zero</span></div><pre><code><span class="ln">3042</span>  <span class="t-k">if</span> (shake &gt; <span class="t-n">0</span>) ctx.<span class="t-f">translate</span>(<span class="t-f">rand</span>(-<span class="t-n">1</span>, <span class="t-n">1</span>) * shake * <span class="t-n">10</span>, <span class="t-f">rand</span>(-<span class="t-n">1</span>, <span class="t-n">1</span>) * shake * <span class="t-n">10</span>);</code></pre></div>
   <div class="code"><div class="code-head"><span class="file">game.html</span><span class="lines">L2265–2265</span><span class="ttl">the first line of updatePlay(): hit stop</span></div><pre><code><span class="ln">2265</span>  <span class="t-k">if</span> (freezeT &gt; <span class="t-n">0</span>) { freezeT -= dt; <span class="t-k">return</span>; }</code></pre></div>
   <p><code>shake</code> is set to 0.5 on a hit, 0.35 for a bomb and so on, and <code>updateCommon</code> reduces it by 1.2 per second.
     An ordinary kill sets <code>freezeT</code> to at least 0.025 s and an ace sets it to 0.055 s. While it is positive, <code>updatePlay</code> is skipped entirely. The screen is still drawn, so time appears to stop.
@@ -2682,7 +2683,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 <span class="ln">2330</span>    <span class="t-k">const</span> ox = Math.<span class="t-f">sin</span>(t * <span class="t-n">0.11</span> + n.ph) * n.dx;
 <span class="ln">2331</span>    <span class="t-k">const</span> oy = Math.<span class="t-f">cos</span>(t * <span class="t-n">0.13</span> + n.ph) * n.dy;
 <span class="ln">2332</span>    g.globalAlpha = <span class="t-n">0.5</span> + <span class="t-n">0.25</span> * Math.<span class="t-f">sin</span>(t * <span class="t-n">0.3</span> + n.ph);
-<span class="ln">2333</span>    g.<span class="t-f">drawImage</span>(n.img, n.x + ox - n.img.width / <span class="t-n">2</span>, n.y + oy - n.img.height / <span class="t-n">2</span>);
+<span class="ln">2333</span>    g.<span class="t-f">drawImage</span>(n.img, Math.<span class="t-f">round</span>(n.x + ox - n.img.width / <span class="t-n">2</span>), Math.<span class="t-f">round</span>(n.y + oy - n.img.height / <span class="t-n">2</span>));
 <span class="ln">2334</span>  }
 <span class="ln">2335</span>  g.globalAlpha = <span class="t-n">1</span>;
 <span class="ln">2336</span>  g.globalCompositeOperation = <span class="t-s">"source-over"</span>;
@@ -2702,7 +2703,7 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 <span class="ln">2350</span>  ctx.globalAlpha = <span class="t-n">1</span>;
 <span class="ln">2351</span>}</code></pre></div>
   <p>Giving each layer a different falling speed creates depth (<strong>parallax</strong>). The nebulae are three large gradient images drifting slowly on <code>sin</code> / <code>cos</code> curves, blended additively.
-    Blending three big translucent images is too much to repeat every frame, so <code>refreshSky</code> redraws them into <code>sky.img</code>, a screen-sized canvas, only every 1/15 s, and each frame pastes that one image. The nebulae move so slowly that 15 fps is indistinguishable.
+    Blending three big translucent images is too much to repeat every frame, so <code>refreshSky</code> redraws them into <code>sky.img</code>, a screen-sized canvas, only every 1/15 s, and each frame pastes that one image. Rounding each nebula’s destination coordinates to whole pixels avoids blending neighbouring pixels when copying the gradient.
     Star twinkle is <code>Math.sin(t * 2 + s.tw)</code>; <code>tw</code> is a random phase per star, so they twinkle out of step. The colour is set once per layer from <code>STAR_COLORS</code>.</p>
 </section>
 
@@ -3011,10 +3012,10 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 <div class="code code-plain"><div class="code-head"><span class="file"></span><span class="ttl">in a terminal</span></div><pre><code>node --test tests/*.test.cjs
 
 # ✔ kills fill a capped laser gauge; ... (abridged)
-# ℹ tests 78
-# ℹ pass 78
+# ℹ tests 82
+# ℹ pass 82
 # ℹ fail 0</code></pre></div>
-  <p>The 78 tests use <code>node:test</code>. The original suites cover formations (9), linked cannons (9) and arcade features (39). <code>tests/combat-and-input.test.cjs</code> adds 19 tests for moving collisions, simultaneous kills, input and saved records. <code>tests/guide.test.cjs</code> adds 2 checks for bookmarks and the numbered code excerpts in both languages.</p>
+  <p>The 82 tests use <code>node:test</code>. The original suites cover formations (9), linked cannons (9) and arcade features (39). <code>tests/combat-and-input.test.cjs</code> adds 19 tests for moving collisions, simultaneous kills, input and saved records. <code>tests/rendering.test.cjs</code> checks nebula placement and label reuse in 4 tests. <code>tests/guide.test.cjs</code> adds 2 checks for bookmarks and the numbered code excerpts in both languages.</p>
 </section>
 
 <!-- ===================================================== 21 -->

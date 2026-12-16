@@ -103,13 +103,13 @@
   if (state === &quot;play&quot; || state === &quot;dying&quot; || state === &quot;clear&quot;) input.pointerId = e.pointerId;</code></pre></figure>
 <p>クリア表示中に押し始めても、<code>pressFire()</code> がポインターのIDを記録します。<code>handlePress()</code> はクリア中に何もしないため、ゲームが最初から始まることはありません。別タブへ移った場合は入力を解除します。</p>
 <h2 id="section-4">クリア表示と次のウェーブの予告</h2>
-<figure class="code-block"><figcaption><span>game.html · L2958–2971</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L2958-L2971">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L2958–2971"><code>function drawOverlay(t) {
+<figure class="code-block"><figcaption><span>game.html · L2978–2991</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L2978-L2991">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L2978–2991"><code>function drawOverlay(t) {
   if (state === &quot;clear&quot;) {
     if (form.pattern) {
       const bonus = aceBonus(form.aceHits);
       drawText(`ACE ${form.aceHits}/${ACE_THRESHOLDS.length}   ${bonus} PTS`, W / 2, 242, { size: 16, color: GOLD });
     }
-    drawText(&quot;WAVE CLEAR!&quot;, W / 2, 290, { size: 30, color: &quot;#7dff7a&quot;, weight: 900 });
+    drawLabel(&quot;WAVE CLEAR!&quot;, W / 2, 290, { size: 30, color: &quot;#7dff7a&quot;, weight: 900 });
     if (perfectBonus &gt; 0) {
       drawText(`PERFECT! +${perfectBonus}`, W / 2, 326, { size: 17, color: &quot;#ffe066&quot; });
     }
