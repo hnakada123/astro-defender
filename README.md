@@ -40,11 +40,13 @@
 
 [game.html](game.html) をブラウザ（Chrome / Firefox / Edge など）で開くだけで遊べます。
 
-ローカルサーバー経由で開きたい場合:
+HTTP 経由で確認する場合は、空のディレクトリに `game.html` をコピーします。ブラウザのアイコンも確認する場合は、`favicon.ico` と `assets/icons/` も同じ配置でコピーします。
+
+コピー先で次のコマンドを実行し、確認後は Ctrl+C で停止します。接続はこの端末に限られますが、配信ディレクトリ内のファイルは Git の管理対象外でも読み取れます。
 
 ```sh
-python3 -m http.server 8000
-# → http://localhost:8000/game.html を開く
+python3 -m http.server --bind 127.0.0.1 8000
+# → http://127.0.0.1:8000/game.html を開く
 ```
 
 ## 操作方法

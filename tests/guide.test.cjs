@@ -6,6 +6,29 @@ const vm = require("node:vm");
 
 const read = file => readFileSync(join(__dirname, "..", file), "utf8");
 
+test("local preview instructions bind the HTTP server to loopback", () => {
+  for (const file of ["README.md", "README.en.md", "doc/guide/getting-started.html", "assets/social/generation.txt"]) {
+    const commands = read(file).match(/python3 -m http\.server\b[^\n<]*/g);
+    assert.ok(commands, file);
+    for (const command of commands) assert.match(command, / --bind 127\.0\.0\.1(?:\s|$)/, file);
+  }
+});
+
+test("the English sprite workshop limits input before padding the rows", () => {
+  const html = read("doc/source.en.html");
+  const textarea = html.match(/<textarea\b[^>]*\bid="sl-rows"[^>]*>/)[0];
+  const limit = Number(textarea.match(/\bmaxlength="(\d+)"/)?.[1]);
+  assert.equal(limit, 400);
+  const source = html.match(/function parseSpriteRows\([\s\S]*?\n}/)[0];
+  const parse = vm.runInNewContext("(" + source + ")");
+  const full = Array(16).fill("X".repeat(24));
+  assert.deepEqual([...parse(full.join("\n") + "\n", limit)], full);
+  assert.equal(parse("X".repeat(25), limit), null);
+  assert.equal(parse(Array(17).fill("X").join("\n"), limit), null);
+  assert.equal(parse("X".padEnd(401), limit), null);
+  assert.deepEqual([...parse("XX\nX", limit)], ["XX", "X."]);
+});
+
 test("old chapter bookmarks resolve relative to home.js on all three landing pages", () => {
   for (const page of ["index.html", "doc/index.html", "doc/index.en.html"]) {
     const html = read(page);

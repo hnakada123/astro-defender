@@ -32,6 +32,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Right-clicking while holding the left mouse button to fire now triggers the charged laser.
 - Posting the English game guide on X showed no card image, because X had read the page before it had card tags. The post link now passes `doc/index.en.html?lang=en`, which points to the same page
 
+### Security
+
+- Local preview instructions now bind the server to the loopback address and use a separate directory containing only the files needed for the preview.
+- The English sprite workshop now checks the 400-character, 24-column and 16-row limits before creating images.
+
 ## [3.1.0] - 2026-10-09
 
 This release draws the on-screen letters and digits in a dot font and lowers browser load further. The game guide and source code guide now share the game’s look, and links for posting on X arrive with share card images. How the game plays is unchanged and the release adds features, so the minor version goes up.

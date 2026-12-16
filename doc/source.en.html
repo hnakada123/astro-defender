@@ -723,14 +723,14 @@ x += <span class="t-n">300</span> * dt;</code></pre></div>
 
   <div class="lab" id="lab-sprite">
     <div class="lbl"><span class="kind">LAB</span>Sprite workshop</div>
-    <p style="margin-bottom:10px">Edit the pattern on the left and the result of <code>makeSprite</code> and <code>withGlow</code> (the game’s own functions) appears on the right. <code>X</code> paints, <code>.</code> is transparent.</p>
+    <p style="margin-bottom:10px">Edit the pattern on the left and the result of <code>makeSprite</code> and <code>withGlow</code> (the game’s own functions) appears on the right. <code>X</code> paints, <code>.</code> is transparent. Use up to 24 columns and 16 rows.</p>
     <div class="cols">
       <div>
         <div class="row">
           <button type="button" data-preset="a">spiky</button><button type="button" data-preset="b">round</button><button type="button" data-preset="c">beetle</button>
           <button type="button" data-preset="ship">ship</button><button type="button" data-preset="saucer">saucer</button><button type="button" data-preset="cannon">cannon</button>
         </div>
-        <textarea id="sl-rows" spellcheck="false" aria-label="pixel pattern"></textarea>
+        <textarea id="sl-rows" maxlength="400" spellcheck="false" aria-label="pixel pattern"></textarea>
         <div class="row">
           <label>colour <input type="color" id="sl-color" value="#ff6ad5"></label>
           <label>zoom <select id="sl-scale"><option value="4">×4</option><option value="8" selected>×8</option><option value="12">×12</option></select></label>
@@ -3261,15 +3261,27 @@ function whenVisible(el, onChange) {
 }
 
 /* ---------- 05: sprite workshop ---------- */
+function parseSpriteRows(text, maxLength) {
+  if (text.length > maxLength) return null;
+  const rows = text.split("\n").map(row => row.trimEnd()).filter(Boolean);
+  if (rows.length > 16 || rows.some(row => row.length > 24)) return null;
+  if (!rows.length) return ["X"];
+  const width = Math.max(...rows.map(row => row.length));
+  return rows.map(row => row.padEnd(width, "."));
+}
+
 {
   const ta = $("#sl-rows"), colorIn = $("#sl-color"), scaleSel = $("#sl-scale"), out = $("#sl-out"), info = $("#sl-info");
   const g = out.getContext("2d");
   const load = key => { const p = PRESETS[key]; ta.value = p.frames[0].join("\n"); colorIn.value = p.color; render(); };
   const render = () => {
-    let rows = ta.value.split("\n").map(r => r.replace(/\s+$/, "")).filter(r => r.length);
-    if (!rows.length) rows = ["X"];
-    const wmax = Math.max(...rows.map(r => r.length));
-    rows = rows.map(r => r.padEnd(wmax, "."));
+    const rows = parseSpriteRows(ta.value, ta.maxLength);
+    if (!rows) {
+      g.clearRect(0, 0, out.width, out.height);
+      info.textContent = "Use up to 24 columns and 16 rows (400 characters including line breaks).";
+      return;
+    }
+    const wmax = rows[0].length;
     const color = colorIn.value, z = +scaleSel.value / 2;
     const img = makeSprite(rows, color, 2), glow = withGlow(img, 3, 0.8);
     const dw = img.width * z, dh = img.height * z, gap = 24;

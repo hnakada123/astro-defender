@@ -41,11 +41,13 @@ settings on the first visit, and the buttons under the play field switch it at a
 
 Just open `game.html` in a browser (Chrome / Firefox / Edge, …).
 
-To serve it over a local server instead:
+To preview the game over HTTP on this computer, copy `game.html` into an empty directory. To include the browser icons, also copy `favicon.ico` and `assets/icons/`, keeping their relative paths.
+
+Run the following command in the preview directory and press Ctrl+C when you’re done. Any file in that directory can be served, including files ignored by Git.
 
 ```sh
-python3 -m http.server 8000
-# → open http://localhost:8000/game.html
+python3 -m http.server --bind 127.0.0.1 8000
+# → open http://127.0.0.1:8000/game.html
 ```
 
 ## Controls

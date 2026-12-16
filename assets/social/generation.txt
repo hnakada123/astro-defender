@@ -7,9 +7,12 @@ Files:
   og-ja.png    1200 x 630 card for the Japanese pages (index.html, doc/index.html)
   og-en.png    1200 x 630 card for the English page (doc/index.en.html)
 
-To regenerate, serve the repository root and screenshot card.html at 1200 x 630 with a scale factor of 1:
-  python3 -m http.server 8000
-  chromium --headless --hide-scrollbars --window-size=1200,630 --screenshot=assets/social/og-ja.png "http://localhost:8000/assets/social/card.html"
-  chromium --headless --hide-scrollbars --window-size=1200,630 --screenshot=assets/social/og-en.png "http://localhost:8000/assets/social/card.html?lang=en"
+To regenerate the cards, copy assets/social/card.html, assets/fonts/ and doc/img/play.png into a preview directory, keeping their relative paths.
+Start the server from that directory and stop it after capturing both images.
+  python3 -m http.server --bind 127.0.0.1 8000
+
+In a second terminal, run the Chromium commands from the repository root at a scale factor of 1.
+  chromium --headless --hide-scrollbars --window-size=1200,630 --screenshot=assets/social/og-ja.png "http://127.0.0.1:8000/assets/social/card.html"
+  chromium --headless --hide-scrollbars --window-size=1200,630 --screenshot=assets/social/og-en.png "http://127.0.0.1:8000/assets/social/card.html?lang=en"
 
 The Silkscreen font comes from ../fonts/ (SIL Open Font License 1.1). Japanese text uses the system's Noto Sans CJK JP.
