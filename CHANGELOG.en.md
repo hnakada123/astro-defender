@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Four formation patterns and gold aces in regular waves. A hit on the leader takes down its remaining escorts. Destroy all three aces in one wave for a total bonus of 1,000 points.
+- The last three enemies can dive along a marked path. A title demonstration shows how to intercept the ace. Results show the ace count and return to the title after 15 seconds.
+
 ### Changed
 
 - Lumina, the star-eating jellyfish, replaces the battleship every fifth wave. Shoot the golden star back to stun Lumina for 2.25 seconds and deal double damage with shots and lasers. At half health Lumina gains a second strike lane and a wider fan of bullets.

@@ -114,6 +114,8 @@ const STRINGS = {
     laserBtn: gauge => `Z 合体レーザー ${gauge}`,
     bombBtn: n => `X ボム ×${n}`,
     starHint: "星を撃ち返せ！",
+    aceHint: "金の隊長機を狙え！ 僚機も同時撃破",
+    rushHint: "ラスト突入！",
     newsBoss1: "ルミナの金の星を撃ち返すと攻撃力2倍！",
     newsAimed: "NEW: 自機を狙う赤い弾が混ざる",
     newsDiverShot: "NEW: 突入する敵が弾を撃ってくる",
@@ -124,7 +126,7 @@ const STRINGS = {
     titleCombo: "連続撃破でコンボ倍率 ×8 まで上昇!",
     titlePowerups: "W: 3方向  R: 連射  S: シールド",
     titleBeam: "B: ビーム砲を1門ずつ連結・最大4門 / ミスで2門減",
-    titleStart: "クリック で スタート",
+    titleStart: "スペース / クリックでスタート",
     titleMove: "マウス移動で自機を操作 / 長押しで連射",
     titleSpecial: "Z / 右クリック: 合体レーザー   X: ボム",
     titleWave: "5ウェーブごとに星喰いクラゲ「ルミナ」が出現",
@@ -142,6 +144,8 @@ const STRINGS = {
     laserBtn: gauge => `Z LINK LASER ${gauge}`,
     bombBtn: n => `X BOMB ×${n}`,
     starHint: "SHOOT IT!",
+    aceHint: "SHOOT THE GOLD ACE TO TAKE OUT ALL 4",
+    rushHint: "LAST RUSH!",
     newsBoss1: "LUMINA: SHOOT THE STAR FOR ×2 DAMAGE",
     newsAimed: "NEW: RED SHOTS AIM AT YOU",
     newsDiverShot: "NEW: DIVERS SHOOT BACK",
@@ -152,7 +156,7 @@ const STRINGS = {
     titleCombo: "CHAIN YOUR KILLS FOR A COMBO UP TO ×8!",
     titlePowerups: "W: 3-WAY  R: RAPID  S: SHIELD",
     titleBeam: "B: LINK BEAM CANNONS ONE BY ONE (MAX 4) / A MISS COSTS 2",
-    titleStart: "CLICK TO START",
+    titleStart: "SPACE / CLICK TO START",
     titleMove: "MOVE THE MOUSE TO FLY / HOLD TO AUTO-FIRE",
     titleSpecial: "Z / RIGHT-CLICK: LINK LASER   X: BOMB",
     titleWave: "FACE LUMINA EVERY 5 WAVES",
@@ -733,6 +737,27 @@ const GAMEOVER_TEXT = prerender(W, 80, g => {
 });
 
 const GOLD = "#ffdc60", MINT = "#6effee", PINK = "#ff659a";
+// 隊長機は白いキャノピーと金色の二重翼。僚機の色は元の編隊と同じ。
+const ACE_IMG = prerender(30, 18, g => {
+  const rows = [
+    "G......W......G",
+    "GG....GWG....GG",
+    ".GG..GWWWG..GG.",
+    "G.GGGGWWWGGGG.G",
+    "GGGGGRRRRRGGGGG",
+    ".OWGGGGRGGGGWO.",
+    "..OO.GGWGG.OO..",
+    ".O....GWG....O.",
+    ".......G.......",
+  ];
+  const palette = { G: GOLD, W: "#fff", R: "#a22657", O: "#ff8038" };
+  rows.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c === ".") return;
+    g.fillStyle = palette[c];
+    g.fillRect(x * 2, y * 2, 2, 2);
+  }));
+});
+const ACE_GLOW = withGlow(ACE_IMG, 5, 0.95);
 // 傘は片側だけ描いて左右対称に展開。目・触手・反撃の星はそれぞれ独立して動く。
 const bellHalf = [
   "...................ccccc",
@@ -841,6 +866,15 @@ const NEBULAE = [
 const ROWS = 5, COLS = 10, CELL_W = 36, CELL_H = 30, DROP = 14;
 const ROW_TYPE = ["a", "b", "b", "c", "c"];
 const TOTAL = ROWS * COLS;
+// ルミナまでの4ウェーブで編隊の輪郭を変える。数値は各列を下げる距離(px)。
+const FORMATIONS = [
+  { name: "ARROW", color: MINT, dy: [0, 14, 28, 42, 56, 56, 42, 28, 14, 0] },
+  { name: "TWIN WING", color: "#ff9ad8", dy: [0, 24, 48, 24, 0, 0, 24, 48, 24, 0] },
+  { name: "CRESCENT", color: "#94b4ff", dy: [54, 32, 16, 6, 0, 0, 6, 16, 32, 54] },
+  { name: "ZIGZAG", color: "#ffac62", dy: [0, 32, 8, 40, 16, 48, 24, 56, 32, 0] },
+];
+const ACE_THRESHOLDS = [TOTAL, 36, 22]; // 残りの敵数がこの数以下になったら次の小隊が発進
+const ACE_BONUS = 100, ACE_SWEEP = 700;
 const GROUND_Y = H - 26;
 const PLAYER_Y = H - 60;
 const STAR_COLORS = ["#39456e", "#6f83c9", "#bcd0ff"];
@@ -892,6 +926,8 @@ const keys = { left: false, right: false, fire: false };
 
 let aliens = [], aliveN = 0;
 const form = { ox: 60, oy: 96, dir: 1, anim: 0, animT: 0 };
+let pattern = FORMATIONS[0], squad = null, aceSent = 0, aceHits = 0, aceWait = 0, totalAces = 0;
+let rushT = 0, rushStarted = false, arcFlash = null;
 let fireT = 1.5, bannerT = 0, freezeT = 0;
 let pBullets = [], eBullets = [];
 let saucer = null, saucerT = 15;
@@ -940,11 +976,25 @@ function clampPlayerX(x) {
 // 毎フレーム何百回も呼ぶ当たり判定では SCRATCH に書き込んで使い回し、オブジェクト生成(GC 負荷)を避ける。
 // SCRATCH の中身は次の alienRectInto 呼び出しで上書きされるので、保持せずその場で使い切ること。
 const SCRATCH = { x: 0, y: 0, w: 0, h: 0 };
-function alienRectInto(a, out) {
+function formationY() {
+  // 登場時の降下を描画と当たり判定に共用。着地を待たずに撃ち始められる。
+  const u = Math.max(0, (bannerT - 0.68) / 0.62);
+  return form.oy - 310 * u * u;
+}
+
+function homeRectInto(a, out) {
   const t = TYPES[a.type];
-  if (a.flight) { out.x = a.flight.x; out.y = a.flight.y; }
-  else { out.x = form.ox + a.c * CELL_W + (CELL_W - t.w) / 2; out.y = form.oy + a.r * CELL_H; }
+  out.x = form.ox + a.c * CELL_W + (CELL_W - t.w) / 2;
+  out.y = formationY() + a.r * CELL_H + (a.dy || 0);
   out.w = t.w; out.h = t.h;
+  return out;
+}
+function alienRectInto(a, out) {
+  if (!a.flight) return homeRectInto(a, out);
+  const t = TYPES[a.type];
+  out.x = a.flight.x; out.y = a.flight.y;
+  out.w = a.flight.leader ? ACE_IMG.width : t.w;
+  out.h = a.flight.leader ? ACE_IMG.height : t.h;
   return out;
 }
 function alienRect(a) { return alienRectInto(a, { x: 0, y: 0, w: 0, h: 0 }); }
@@ -978,11 +1028,14 @@ function makeBarriers() {
 function makeWave() {
   aliens = [];
   boss = null;
+  squad = arcFlash = null;
+  aceSent = aceHits = 0; aceWait = 0.2; rushT = 0.18; rushStarted = false;
   if (wave % 5 === 0) makeBoss();
   else {
+    pattern = FORMATIONS[wave % 5 - 1];
     for (let r = 0; r < ROWS; r++)
       for (let c = 0; c < COLS; c++)
-        aliens.push({ r, c, type: ROW_TYPE[r], alive: true });
+        aliens.push({ r, c, dy: pattern.dy[c], type: ROW_TYPE[r], alive: true });
   }
   aliveN = aliens.length;
   form.ox = 60;
@@ -995,12 +1048,14 @@ function makeWave() {
   resetCombo(); // コンボはウェーブごとに数え直す(次のウェーブの最初の撃破で前のウェーブから続けない)
   player.alive = true; player.inv = 1.5; player.cool = 0;
   special.laserT = 0; special.bombT = 0;
-  flightT = 6; flightCount = 0; volleyT = 4;
+  flightT = 3.8; flightCount = Math.max(0, wave % 5 - 2); volleyT = 4;
   makeBarriers();
 }
 
 function startGame() {
   score = 0; scoreShown = 0; wave = 1; lives = 3; nextLife = FIRST_LIFE;
+  totalAces = 0;
+  player.x = W / 2;
   newRecord = false; maxMult = 1;
   active.wide = 0; active.rapid = 0; active.shield = 0; active.beam = 0;
   special.charge = 0; special.bombs = 2;
@@ -1323,24 +1378,138 @@ function updateBoss(dt) {
 
 /* ================= 編隊からの突入 ================= */
 
+// 編隊の手前から4機が離脱。残り機数も得点も元の敵と共有し、逃した機体は元の位置へ戻す。
+function launchSquad() {
+  const dir = (wave + aceSent) % 2 ? 1 : -1;
+  const front = [];
+  for (const a of aliens) {
+    if (!a.alive || a.flight) continue;
+    if (!front[a.c] || front[a.c].r < a.r) front[a.c] = a;
+  }
+  const members = front.filter(Boolean).sort((a, b) => dir * (a.c - b.c)).slice(0, 4);
+  // レーザーで列ごと消した後も、4機いれば残りの列から補う。
+  if (members.length < 4) {
+    for (let i = aliens.length - 1; i >= 0 && members.length < 4; i--) {
+      const a = aliens[i];
+      if (a.alive && !a.flight && !members.includes(a)) members.push(a);
+    }
+  }
+  if (members.length < 4) return;
+  squad = { dir, members, age: 0 };
+  aceSent++;
+  members.forEach((a, i) => {
+    const r = alienRect(a);
+    a.flight = { mode: "squad", leader: i === 0, x: r.x, y: r.y };
+  });
+  beep({ f0: 540, f1: 1080, dur: 0.17, type: "triangle", vol: 0.14 });
+}
+
+function updateSquad(dt) {
+  if (boss || bannerT > 0) return;
+  if (!squad) {
+    aceWait -= dt;
+    if (aceWait > 0 || aceSent >= ACE_THRESHOLDS.length || aliveN > ACE_THRESHOLDS[aceSent] || aliveN < 4) return;
+    launchSquad();
+    if (!squad) return;
+  }
+  const { members, dir } = squad;
+  squad.age += dt;
+  // 同じ軌道を少しずつ遅れて飛び、最後の0.65秒で移動中の編隊に合流する。
+  const duration = Math.max(2.05, 2.65 - (wave - 1) * 0.05);
+  const end = duration + 1.38;
+  if (squad.age >= end) {
+    for (const a of members) a.flight = null;
+    squad = null; aceWait = 0.55;
+    return;
+  }
+  members.forEach((a, i) => {
+    if (!a.alive) return;
+    const r = homeRectInto(a, SCRATCH), f = a.flight;
+    const t = squad.age - i * 0.21;
+    const u = clamp((t - 0.38) / duration, 0, 1);
+    const blend = clamp(Math.min(t / 0.48, (end - squad.age) / 0.65), 0, 1);
+    const k = blend * blend * (3 - 2 * blend);
+    const angle = Math.PI * u;
+    let x = W / 2 + dir * (u - 0.5) * 366;
+    let y = 328 + 64 * Math.sin(angle) + 24 * Math.sin(4 * angle);
+    if (wave % 5 === 2) {
+      // ツインウイングは片側で折り返す。中央で撃ち続けても届かない。
+      x = W / 2 + dir * (144 * Math.sin(angle) - 188);
+      y = 377 - 53 * Math.cos(angle);
+    } else if (wave % 5 === 3) {
+      x = W / 2 - dir * 174 * Math.cos(angle);
+      y = 316 + 108 * Math.sin(angle);
+    } else if (wave % 5 === 4) {
+      y = 373 - 48 * Math.cos(5 * angle);
+    }
+    f.x = (r.x + r.w / 2) * (1 - k) + x * k - (f.leader ? ACE_IMG.width : r.w) / 2;
+    f.y = r.y + (y - r.y) * k;
+  });
+}
+
+function breakSquad(x, y) {
+  const members = squad.members;
+  squad = null; aceWait = 0.7;
+  aceHits++; totalAces++;
+  const bonus = ACE_BONUS + (aceHits === ACE_THRESHOLDS.length ? ACE_SWEEP : 0);
+  addScore(bonus);
+  const points = [{ x, y }];
+  for (const a of members) {
+    if (!a.alive) continue;
+    const r = alienRect(a);
+    points.push({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+    killAlien(a, r);
+  }
+  arcFlash = { points, life: 0.32 };
+  const label = aceHits === ACE_THRESHOLDS.length ? "ALL ACES!" : "ACE!";
+  popup(clamp(x, 98, W - 98), y + 42, `${label} +${bonus}`, GOLD, 16);
+  spawnRing(x, y, GOLD, 240, 0.44);
+  shake = Math.max(shake, 0.18); freezeT = 0.055;
+  [660, 990, 1320].forEach((hz, i) => beep({ f0: hz, dur: 0.09, delay: 0.06 * i, type: "triangle", vol: 0.16 }));
+}
+
 function launchFlight(a, mode) {
   const r = alienRect(a);
   a.flight = { x: r.x, y: r.y, startX: r.x, t: 0, warning: 0.65, mode, phase: "exit",
     vx: clamp((player.x - r.x) * 0.5, -90, 90), side: r.x < W / 2 ? -1 : 1 };
+  if (mode === "rush") {
+    a.flight.target = player.x - r.w / 2;
+    a.flight.startY = r.y;
+    beep({ f0: 440, f1: 220, dur: 0.16, type: "triangle", vol: 0.12 });
+  }
 }
 
+// 予告の点線と突入中の位置を同じ式で求める。最後の0.62秒はまっすぐ降下する。
+function rushX(f, t) {
+  const u = Math.min(1, t / 1.1);
+  return f.startX + (f.target - f.startX) * u * (2 - u);
+}
+
+const RUSH_DURATION = 1.72;
+
 function updateFlights(dt) {
-  if (wave < 2 || boss || bannerT > 0) return;
+  if (boss || bannerT > 0 || !aliveN) return;
   flightT -= dt;
-  if (flightT <= 0) {
+  if (aliveN <= 3 && !squad) {
+    // 最後は1機ずつ進路を予告。自機を追尾せず、横移動でも迎撃でも対処できる。
+    rushT -= dt;
+    if (rushT <= 0) {
+      const a = aliens.find(a => a.alive && !a.flight && alienRectInto(a, SCRATCH).y < PLAYER_Y - 165);
+      if (a) {
+        if (!rushStarted) popup(W / 2, 98, T("rushHint"), "#ff987a", 16);
+        rushStarted = true;
+        launchFlight(a, "rush"); rushT = 0.95;
+      }
+    }
+  } else if (wave >= 2 && flightT <= 0) {
     const candidates = aliens.filter(a => a.alive && !a.flight);
-    if (candidates.length && aliens.filter(a => a.alive && a.flight).length < Math.min(3, 1 + Math.floor(wave / 3))) {
+    if (candidates.length && aliens.filter(a => a.alive && a.flight && a.flight.mode !== "squad").length < Math.min(3, 1 + Math.floor(wave / 3))) {
       launchFlight(candidates[Math.floor(Math.random() * candidates.length)], ["dive", "zigzag", "flank"][flightCount++ % 3]);
     }
     flightT = Math.max(2.5, 6 - wave * 0.25);
   }
   for (const a of aliens) {
-    if (!a.alive || !a.flight) continue;
+    if (!a.alive || !a.flight || a.flight.mode === "squad") continue;
     const f = a.flight;
     if (f.warning > 0) { f.warning = Math.max(0, f.warning - dt); continue; }
     f.t += dt;
@@ -1352,9 +1521,14 @@ function updateFlights(dt) {
         f.x = f.side < 0 ? -28 : W + 4;
       }
     } else {
-      f.y += speed * dt;
-      if (f.mode === "zigzag") f.x = clamp(f.startX + Math.sin(f.t * 5) * 54, 5, W - 29);
-      else f.x += (f.mode === "flank" ? -f.side * speed * 1.5 : f.vx) * dt;
+      if (f.mode === "rush") {
+        f.x = rushX(f, f.t);
+        f.y = f.startY + (PLAYER_Y - f.startY) * f.t / RUSH_DURATION;
+      } else {
+        f.y += speed * dt;
+        if (f.mode === "zigzag") f.x = clamp(f.startX + Math.sin(f.t * 5) * 54, 5, W - 29);
+        else f.x += (f.mode === "flank" ? -f.side * speed * 1.5 : f.vx) * dt;
+      }
       // ウェーブ 11 からは、降下の途中で(自機から 200px 以上離れているうちに)自機を狙って 1 発撃つ。
       if (wave >= DIVER_SHOT_WAVE && !f.shot && f.y > PLAYER_Y - 320 && f.y < PLAYER_Y - 200 &&
           f.x > 0 && f.x < W - 24 && eBullets.length < maxEnemyBullets()) {
@@ -1483,6 +1657,7 @@ window.addEventListener("keydown", e => {
   } else if (k === "x") {
     activateBomb();
   } else if (k === " " || k === "enter") {
+    if (state === "title" || state === "gameover") inputMode = "keys";
     ac(); musicStart(); handlePress(); keys.fire = true;
   } else if (k === "arrowleft" || k === "a") {
     keys.left = true; inputMode = "keys";
@@ -1598,8 +1773,9 @@ function formSpeed() {
 function formBounds() {
   let min = Infinity, max = -Infinity;
   for (const a of aliens) {
-    if (!a.alive || a.flight) continue;
-    const r = alienRectInto(a, SCRATCH);
+    // 飛行中の機体の帰還先も画面内に残す。
+    if (!a.alive) continue;
+    const r = homeRectInto(a, SCRATCH);
     if (r.x < min) min = r.x;
     if (r.x + r.w > max) max = r.x + r.w;
   }
@@ -1613,12 +1789,13 @@ function killAlien(a, r) {
   bumpCombo();
   const gain = TYPES[a.type].pts * combo.mult;
   addScore(gain);
-  if (combo.mult > 1) popup(r.x + r.w / 2, r.y, `${gain}`, MULT_COLORS[combo.mult - 1], 10);
+  if (combo.mult > 1 && !a.flight?.leader) popup(r.x + r.w / 2, r.y, `${gain}`, MULT_COLORS[combo.mult - 1], 10);
   spawnBurst(r.x + r.w / 2, r.y + r.h / 2, TYPES[a.type].color, 16, 130);
   spawnRing(r.x + r.w / 2, r.y + r.h / 2, TYPES[a.type].color, 160, 0.3);
   maybeDrop(r.x + r.w / 2, r.y + r.h / 2);
   freezeT = 0.025;
   sfx.alien();
+  if (a.flight?.leader) breakSquad(r.x + r.w / 2, r.y + r.h / 2);
 }
 
 function killSaucer() {
@@ -1672,6 +1849,7 @@ function removeAt(arr, i) {
 }
 
 function updateCommon(dt) {
+  if (arcFlash && (arcFlash.life -= dt) <= 0) arcFlash = null;
   for (const layer of starLayers) {
     for (const s of layer) {
       s.y += s.sp * dt;
@@ -1754,6 +1932,7 @@ function updatePlay(dt) {
     });
   }
 
+  updateSquad(dt);
   updateFlights(dt);
   updateBoss(dt);
   if (state !== "play") return;
@@ -1915,6 +2094,9 @@ function update(dt) {
   } else if (state === "clear") {
     // 操作を止めずに次のウェーブへ。押しっぱなしの射撃・移動キーもそのまま引き継ぐ。
     if (stateT > 1.6) { wave++; makeWave(); setState("play"); }
+  } else if (state === "gameover" && stateT >= 15) {
+    musicStop();
+    setState("title");
   }
 }
 
@@ -1978,7 +2160,8 @@ function drawBarriers() {
 /* 編隊レイヤー: 編隊は一体で動くので、スプライトと光彩をそれぞれ 1 枚の画像にまとめておき、
    生存状況かアニメ番号が変わった時だけ描き直す。毎フレームの drawImage が最大 100 回 → 2 回になる。 */
 const FORM_PAD = 12; // 光彩のはみ出し分(withGlow の pad = 9 より大きく)
-const FORM_W = COLS * CELL_W + FORM_PAD * 2, FORM_H = ROWS * CELL_H + FORM_PAD * 2;
+const FORM_W = COLS * CELL_W + FORM_PAD * 2;
+const FORM_H = ROWS * CELL_H + Math.max(...FORMATIONS.flatMap(p => p.dy)) + FORM_PAD * 2;
 const formLayer = { key: NaN, list: null, empty: true, sprite: null, glow: null, sg: null, gg: null, sx: 0, sy: 0, sw: 0, sh: 0 };
 formLayer.sprite = prerender(FORM_W, FORM_H, g => { formLayer.sg = g; });
 formLayer.glow = prerender(FORM_W, FORM_H, g => { formLayer.gg = g; g.globalCompositeOperation = "lighter"; });
@@ -2001,7 +2184,7 @@ function refreshFormLayer() {
   for (const a of aliens) {
     if (!a.alive || a.flight) continue;
     const ty = TYPES[a.type], gl = ty.glow[form.anim];
-    const x = a.c * CELL_W + (CELL_W - ty.w) / 2 + FORM_PAD, y = a.r * CELL_H + FORM_PAD;
+    const x = a.c * CELL_W + (CELL_W - ty.w) / 2 + FORM_PAD, y = a.r * CELL_H + (a.dy || 0) + FORM_PAD;
     sg.drawImage(ty.img[form.anim], x, y);
     gg.drawImage(gl.img, x - gl.pad, y - gl.pad);
     // 光彩はスプライトを内包するので、光彩の範囲が描いた領域の外接矩形になる。
@@ -2016,7 +2199,8 @@ function refreshFormLayer() {
 function blitFormLayer(img) {
   if (formLayer.empty) return;
   const { sx, sy, sw, sh } = formLayer;
-  ctx.drawImage(img, sx, sy, sw, sh, form.ox - FORM_PAD + sx, form.oy - FORM_PAD + sy, sw, sh);
+  const y = formationY() - FORM_PAD + sy, clip = Math.max(0, 58 - y);
+  if (clip < sh) ctx.drawImage(img, sx, sy + clip, sw, sh - clip, form.ox - FORM_PAD + sx, y + clip, sw, sh - clip);
 }
 
 function drawGlowPass(t) {
@@ -2026,7 +2210,7 @@ function drawGlowPass(t) {
   blitFormLayer(formLayer.glow);
   for (const a of aliens) {
     if (!a.alive || !a.flight) continue;
-    const gl = TYPES[a.type].glow[form.anim];
+    const gl = a.flight.leader ? ACE_GLOW : TYPES[a.type].glow[form.anim];
     ctx.drawImage(gl.img, a.flight.x - gl.pad, a.flight.y - gl.pad);
   }
 
@@ -2125,6 +2309,19 @@ function drawHud() {
   ctx.fillRect(64, 44, special.charge, 8);
   drawText(ready ? "READY!" : `${Math.floor(special.charge)}%`, 172, 52, { align: "left", size: 10, color: ready ? "#ffe066" : BEAM_COLOR });
   drawText(`X BOMB ${special.bombs}/${BOMB_MAX}`, W - 12, 52, { align: "right", size: 11, color: "#ffe066" });
+  if (wave % 5 !== 0) {
+    drawText("ACE", 236, 52, { size: 13, color: GOLD });
+    for (let i = 0; i < ACE_THRESHOLDS.length; i++) {
+      const x = 262 + i * 22, earned = i < aceHits;
+      ctx.globalAlpha = earned ? 1 : 0.24;
+      ctx.drawImage(ACE_IMG, x - 8, 42, 16, 10);
+      ctx.globalAlpha = 1;
+      if (!earned && squad && i === aceHits) {
+        ctx.fillStyle = GOLD;
+        ctx.fillRect(x - 7, 54, 14, 1);
+      }
+    }
+  }
 
   ctx.fillStyle = "#2f9e5f";
   ctx.fillRect(0, GROUND_Y, W, 2);
@@ -2324,20 +2521,81 @@ function drawSpecials(t) {
   ctx.globalCompositeOperation = "source-over";
 }
 
+function drawAce(x, y, t) {
+  ctx.drawImage(ACE_GLOW.img, x - 15 - ACE_GLOW.pad, y - 9 - ACE_GLOW.pad);
+  ctx.drawImage(ACE_IMG, x - 15, y - 9);
+  const d = 19 + Math.round(2 * Math.sin(t * 8));
+  ctx.fillStyle = GOLD;
+  for (const sign of [-1, 1]) {
+    const edge = x + sign * d;
+    ctx.fillRect(edge - 1, y - 6, 2, 12);
+    for (const dy of [-8, 6]) ctx.fillRect(edge - (sign > 0 ? 6 : 0), y + dy, 6, 2);
+  }
+  drawText("ACE", x, y - 15, { size: 11, color: GOLD, spacing: 1 });
+}
+
+function drawSquad(t) {
+  if (squad) {
+    // 金色の点線でつながる機体だけが同時に爆発する。
+    ctx.save();
+    ctx.strokeStyle = "#ffd354aa"; ctx.lineWidth = 2;
+    ctx.setLineDash([3, 6]); ctx.lineDashOffset = -t * 32;
+    ctx.beginPath();
+    for (const a of squad.members) {
+      if (!a.alive) continue;
+      const r = alienRectInto(a, SCRATCH);
+      ctx.lineTo(r.x + r.w / 2, r.y + r.h / 2);
+    }
+    ctx.stroke(); ctx.restore();
+    for (const a of squad.members) {
+      if (a.alive && !a.flight.leader) ctx.drawImage(TYPES[a.type].img[form.anim], a.flight.x, a.flight.y);
+    }
+    const f = squad.members[0].flight;
+    drawAce(Math.round(f.x) + 15, Math.round(f.y) + 9, t);
+  }
+  if (arcFlash) {
+    const pts = arcFlash.points;
+    ctx.save(); ctx.globalAlpha = arcFlash.life / 0.32;
+    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      for (let j = 1; j <= 6; j++) {
+        const d = j === 6 ? 0 : (j % 2 ? 1 : -1) * (4 + 3 * Math.sin(t * 70 + j));
+        ctx.lineTo(a.x + (b.x - a.x) * j / 6 + d, a.y + (b.y - a.y) * j / 6 - d);
+      }
+    }
+    ctx.strokeStyle = "#ff922daa"; ctx.lineWidth = 6; ctx.stroke();
+    ctx.strokeStyle = "#fffcc7"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawRushPath(f, w) {
+  if (!f.warning) return;
+  ctx.fillStyle = "#ff776caa";
+  for (let i = 1; i < 24; i++) {
+    const x = rushX(f, i / 24 * RUSH_DURATION) + w / 2;
+    const y = f.startY + (PLAYER_Y - f.startY) * i / 24;
+    ctx.fillRect(x - 1, y, 3, 3);
+  }
+}
+
 function drawGame(t) {
   drawBarriers();
   drawGlowPass(t);
 
   blitFormLayer(formLayer.sprite);
   for (const a of aliens) {
-    if (!a.alive || !a.flight) continue;
+    if (!a.alive || !a.flight || a.flight.mode === "squad") continue;
     const ty = TYPES[a.type], f = a.flight, warn = f.warning > 0;
+    if (f.mode === "rush") drawRushPath(f, ty.w);
     ctx.drawImage(ty.img[form.anim], f.x, f.y);
     ctx.strokeStyle = warn ? "#ffe066" : "#ff9a5c"; ctx.lineWidth = 1;
     ctx.strokeRect(f.x - 3, f.y - 3, ty.w + 6, ty.h + 6);
     if (warn) drawText("!", f.x + ty.w / 2, f.y - 8, { size: 16, color: "#ffe066" });
   }
 
+  drawSquad(t);
   if (boss) drawBoss();
 
   if (saucer) ctx.drawImage(SAUCER_IMG, saucer.x, saucer.y);
@@ -2392,20 +2650,20 @@ function drawGame(t) {
     const p = 1 - bannerT / 1.3;
     const size = 30 + 26 * Math.max(0, 1 - p * 4);
     ctx.globalAlpha = Math.min(1, bannerT * 2) * Math.min(1, p * 6 + 0.2);
-    // 編隊(開始時は y=282 まで)と重ならないよう、編隊とバリアの間に出す。
+    // 編隊とバリアの間にステージ名を出す。
     drawText(boss ? `LUMINA LV.${boss.level}` : `WAVE ${wave}`, W / 2, 370, { size: boss ? size * 0.7 : size, color: boss ? "#ff6ad5" : "#ffe066", weight: 900 });
+    if (!boss) {
+      const width = Math.round(88 * Math.min(1, p * 4));
+      ctx.fillStyle = pattern.color;
+      ctx.fillRect(159 - width, 391, width, 2); ctx.fillRect(321, 391, width, 2);
+      drawText(pattern.name, W / 2, 399, { size: 15, spacing: 2, color: pattern.color });
+      if (wave === 1) drawText(T("aceHint"), W / 2, 435, { size: 15, color: GOLD });
+    }
     ctx.globalAlpha = 1;
   }
 }
 
-function drawTitle(t) {
-  drawText(`HI-SCORE ${pad6(hi)}`, W / 2, 84, { size: 14, color: "#8fa0d8" });
-
-  ctx.globalAlpha = 0.7 + 0.3 * Math.sin(t * 2); // 光彩の脈動
-  ctx.drawImage(TITLE_GLOW, 0, TITLE_LOGO_Y);
-  ctx.globalAlpha = 1;
-  ctx.drawImage(TITLE_TEXT, 0, TITLE_LOGO_Y);
-
+function drawScoreTable(t) {
   const f = Math.floor(t * 2) % 2;
   const table = [
     { img: TYPES.a.img[f], txt: "= 30 PTS", color: TYPES.a.color },
@@ -2418,14 +2676,67 @@ function drawTitle(t) {
     ctx.drawImage(row.img, 178 - row.img.width / 2, y - row.img.height / 2);
     drawText(row.txt, 212, y + 5, { align: "left", size: 15, color: row.color });
   });
+}
+
+// タイトルの実演は時刻から描くだけにし、ゲームの得点・残機・保存データに触れない。
+function drawAceDemo(t) {
+  const impact = 2.35, elapsed = t - impact;
+  const hitX = 308;
+  const x = hitX + 68 * Math.min(0, elapsed);
+  const shipX = hitX + 94 * Math.max(0, 1 - t / 1.9);
+  drawText(T("aceHint"), W / 2, 259, { size: 15, color: GOLD });
+  ctx.save();
+  ctx.globalAlpha = clamp((4.2 - t) * 3, 0, 1);
+  ctx.drawImage(SHIP_GLOW.img, shipX - 13 - SHIP_GLOW.pad, 371 - SHIP_GLOW.pad);
+  ctx.drawImage(SHIP_IMG, shipX - 13, 371);
+  ctx.fillStyle = MINT;
+  ctx.fillRect(shipX - 2, 387, 4, 6 + Math.round(3 * Math.sin(40 * t)));
+  if (elapsed < 0 && elapsed > -0.34) {
+    const y = 302 - elapsed * 172;
+    ctx.drawImage(P_TRAIL, shipX - 2, y);
+    ctx.fillStyle = "#fff"; ctx.fillRect(shipX - 1, y, 2, 12);
+  }
+  for (let i = 0; i < 4; i++) {
+    const px = x - i * 41, py = 302 + Math.round(16 * Math.sin((Math.min(t, impact) - impact) * 3 - i * 0.98));
+    const age = elapsed - i * 0.055;
+    if (age < 0) {
+      if (!i) drawAce(px, py, t);
+      else {
+        const ty = TYPES.c, f = Math.floor(4 * t) % 2, gl = ty.glow[f];
+        ctx.fillStyle = GOLD; ctx.fillRect(px + 18, py, 4, 2);
+        ctx.drawImage(gl.img, px - 12 - gl.pad, py - 8 - gl.pad);
+        ctx.drawImage(ty.img[f], px - 12, py - 8);
+      }
+    } else if (age < 0.58) {
+      ctx.fillStyle = i ? MINT : GOLD;
+      for (let j = 0; j < 14; j++) {
+        const d = 6 + age * (j % 2 ? 74 : 110);
+        ctx.fillRect(px + Math.sin(j * 2.7) * d, py + Math.cos(j * 2.7) * d, 4 - age * 6, 4 - age * 6);
+      }
+    }
+  }
+  if (elapsed > 0) drawText("ACE! +100", W / 2, 327 - elapsed * 12, { size: 20, color: GOLD });
+  ctx.restore();
+}
+
+function drawTitle(t) {
+  drawText(`HI-SCORE ${pad6(hi)}`, W / 2, 84, { size: 14, color: "#8fa0d8" });
+
+  ctx.globalAlpha = 0.7 + 0.3 * Math.sin(t * 2); // 光彩の脈動
+  ctx.drawImage(TITLE_GLOW, 0, TITLE_LOGO_Y);
+  ctx.globalAlpha = 1;
+  ctx.drawImage(TITLE_TEXT, 0, TITLE_LOGO_Y);
+  const cycle = stateT % 8.4;
+  if (cycle < 4.2) drawAceDemo(cycle);
+  else drawScoreTable(t);
 
   drawText(T("titleCombo"), W / 2, 420, { size: 12, color: "#ffe066" });
   drawText(T("titlePowerups"), W / 2, 440, { size: 12, color: "#7dff7a" });
   drawText(T("titleBeam"), W / 2, 460, { size: 11, color: BEAM_COLOR });
 
-  if (Math.floor(t * 2) % 2 === 0) {
-    drawText(T("titleStart"), W / 2, 488, { size: 19, color: "#ffe066" });
-  }
+  ctx.globalAlpha = 0.78 + 0.22 * Math.cos(t * 6);
+  drawText(T("titleStart"), W / 2, 500, { size: 20, color: "#ffe066" });
+  ctx.globalAlpha = 1;
   drawText(T("titleMove"), W / 2, 530, { size: 12, color: "#8fa0d8" });
   drawText(T("titleSpecial"), W / 2, 550, { size: 12, color: BEAM_COLOR });
   drawText(T("titleWave"), W / 2, 572, { size: 12, color: "#ffe066" });
@@ -2435,6 +2746,10 @@ function drawTitle(t) {
 
 function drawOverlay(t) {
   if (state === "clear") {
+    if (wave % 5 !== 0) {
+      const bonus = aceHits * ACE_BONUS + (aceHits === ACE_THRESHOLDS.length ? ACE_SWEEP : 0);
+      drawText(`ACE ${aceHits}/${ACE_THRESHOLDS.length}   ${bonus} PTS`, W / 2, 242, { size: 16, color: GOLD });
+    }
     drawText("WAVE CLEAR!", W / 2, 290, { size: 30, color: "#7dff7a", weight: 900 });
     if (perfectBonus > 0) {
       drawText(`PERFECT! +${perfectBonus}`, W / 2, 326, { size: 17, color: "#ffe066" });
@@ -2449,7 +2764,7 @@ function drawOverlay(t) {
     ctx.drawImage(GAMEOVER_TEXT, 0, GAMEOVER_Y);
     drawText(`SCORE ${pad6(score)}`, W / 2, 300, { size: 17, color: "#ffffff" });
     drawText(`HI-SCORE ${pad6(hi)}`, W / 2, 326, { size: 14, color: "#8fa0d8" });
-    drawText(`WAVE ${wave}   MAX COMBO ×${maxMult}`, W / 2, 352, { size: 13, color: "#cfd8ff" });
+    drawText(`WAVE ${wave}  ACES ${totalAces}  MAX COMBO ×${maxMult}`, W / 2, 352, { size: 14, color: "#cfd8ff" });
     if (newRecord && Math.floor(t * 3) % 2 === 0) {
       drawText("NEW RECORD!", W / 2, 386, { size: 16, color: "#ffe066" });
     }

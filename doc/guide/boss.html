@@ -72,7 +72,7 @@
 <article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 15 · 全23項目</p><h1>星喰いクラゲ・ルミナのボス戦</h1><p class="lead">金の星を撃ち返す仕組み、ひるみ中のダメージ、触手の予告と第2形態を実装します。</p><p class="source-ref">主な参照先：makeBoss / hitBoss / reflectStar / moveStar / damageBoss / warnSting / updateBoss</p></header>
 <h2 id="section-1">5ウェーブごとにルミナを登場させる</h2>
 <p><code>makeWave()</code> はウェーブ番号が5の倍数のときに <code>makeBoss()</code> を呼びます。青い傘と赤い傘は同じボスの2つの形態です。画面の I と II は形態を示し、登場時の LV は何度目のボス戦かを示します。</p>
-<figure class="code-block"><figcaption><span>game.html · L1147–1155</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1147-L1155">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1147–1155"><code>function makeBoss() {
+<figure class="code-block"><figcaption><span>game.html · L1202–1210</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1202-L1210">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1202–1210"><code>function makeBoss() {
   const level = wave / 5;
   const maxHp = LUMINA_HP + 12 * (Math.min(level, BOSS_HP_LEVEL_MAX) - 1);
   boss = {
@@ -85,7 +85,7 @@
 <h2 id="section-2">金の星を撃ち返す</h2>
 <figure class="shot"><img src="../img/boss.png" alt="ルミナの横に金の星が落ちてくる。" width="960" height="1280" loading="lazy"><figcaption>星を出すと本体の横移動が遅くなります。自機を星の下へ動かして撃ち返しましょう。</figcaption></figure>
 <p>通常弾と連結砲の弾は <code>hitBoss()</code> で先に星を調べます。レーザーは <code>updateLaser()</code> で同じ <code>reflectStar()</code> を呼びます。星の中心から各方向に18 pxずつ取った四角形に重なると、<code>back</code> を true にし、その瞬間の位置を記録します。</p>
-<figure class="code-block"><figcaption><span>game.html · L1201–1211</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1201-L1211">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1201–1211"><code>function reflectStar(b, rect) {
+<figure class="code-block"><figcaption><span>game.html · L1256–1266</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1256-L1266">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1256–1266"><code>function reflectStar(b, rect) {
   const s = b.star;
   if (!s || s.back || !hit(rect, { x: s.x - 18, y: s.y - 18, w: 36, h: 36 })) return false;
   s.back = true;
@@ -97,7 +97,7 @@
   return true;
 }</code></pre></figure>
 <p><code>moveStar()</code> は経過時間を0.46秒で割って進み具合 <code>u</code> を求めます。0で撃ち返した位置、1で移動中のルミナに到達します。途中で y 座標から正弦波を引くと、少し上にふくらむ弧を描きます。</p>
-<figure class="code-block"><figcaption><span>game.html · L1225–1257</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1225-L1257">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1225–1257"><code>function moveStar(b, dt) {
+<figure class="code-block"><figcaption><span>game.html · L1280–1312</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1280-L1312">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1280–1312"><code>function moveStar(b, dt) {
   const s = b.star;
   s.age += dt;
   if (s.back) {
@@ -134,7 +134,7 @@
 <h2 id="section-3">ひるんだ2.25秒間を反撃に使う</h2>
 <figure class="shot"><img src="../img/bosslaser.png" alt="金色になったルミナに合体レーザーが当たり、CHANCE! ×2 が表示されている。" width="960" height="1280" loading="lazy"><figcaption>倍率の下の線がひるみの残り時間です。レーザーの光は傘の下端まで描きます。</figcaption></figure>
 <p>星が戻った時点で250点、8ダメージ、ゲージ40ポイントを得ます。レーザー照射中は <code>gainCharge()</code> が充電を止めます。ひるみ中の攻撃は種類で区別し、ショットとレーザーだけを2倍にします。星自身やボムにはこの倍率がかかりません。</p>
-<figure class="code-block"><figcaption><span>game.html · L1169–1180</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1169-L1180">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1169–1180"><code>function damageBoss(amount, source = &quot;shot&quot;) {
+<figure class="code-block"><figcaption><span>game.html · L1224–1235</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1224-L1235">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1224–1235"><code>function damageBoss(amount, source = &quot;shot&quot;) {
   const b = boss;
   if (!b || amount &lt;= 0) return;
   const boosted = b.stun &gt; 0 &amp;&amp; (source === &quot;shot&quot; || source === &quot;laser&quot;);
@@ -148,7 +148,7 @@
   b.flash = 0.065;</code></pre></figure>
 <h2 id="section-4">触手の予告と当たり判定</h2>
 <p>最初は触手、次に星。その後は触手、扇状の弾、星の順で繰り返します。<code>warnSting()</code> が予告開始時の自機の位置から <code>lanes</code> を決め、<code>drawSting()</code> と <code>updateBoss()</code> が同じ位置と幅を参照します。ルミナが泳いでも攻撃地点はずれません。</p>
-<figure class="code-block"><figcaption><span>game.html · L1259–1267</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1259-L1267">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1259–1267"><code>function warnSting(b) {
+<figure class="code-block"><figcaption><span>game.html · L1314–1322</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1314-L1322">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1314–1322"><code>function warnSting(b) {
   const x = clamp(player.x, 26, W - 26);
   b.lanes = [x];
   if (b.enraged) b.lanes.push(x + (x &lt; W / 2 ? 146 : -146));

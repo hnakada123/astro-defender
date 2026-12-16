@@ -72,6 +72,12 @@ python3 -m http.server 8000
 
 ## Modern arcade features
 
+- **Four formations** — Arrow, Twin Wing, Crescent and Zigzag arrive in order between encounters with Lumina. The gold ace leads a different flight path in each one. In Twin Wing the squad turns back on its own side of the screen.
+- **Gold aces** — Up to three squads of four leave the formation. Destroy the gold leader to take down the surviving escorts linked by a dotted line. Each kill counts towards the combo. Surviving enemies rejoin the formation.
+  Each leader gives 100 extra points. Destroy all three in one wave to earn another 700. The ACE icons track your progress and the clear screen totals your bonus.
+- **Last rush** — Starting on wave 1, the last three enemies can dive one at a time. The red dotted path locks onto your position for a 0.65-second warning. Shoot into the dive or dodge sideways.
+- **Title and results** — The title alternates a short silent demonstration with the points table. Game over shows the total number of aces destroyed. Click or press Space to retry, or wait 15 seconds for the title screen.
+
 - **Combo multiplier** — chain kills within about 2 seconds to raise the multiplier, up to ×8.
   Each tier needs a longer chain: ×2 at 3 kills, ×3 at 7, and ×8 at 42 kills in a row.
   Taking a hit, running out of time, or moving on to the next wave resets it

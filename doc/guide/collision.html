@@ -76,15 +76,29 @@
 <section class="lab" data-lab="hit"><h3>実験：四角形を重ねる</h3><p>Aを左右に動かします。スライダーは矢印キーでも操作できます。</p><label for="hit-x">四角形Aのx座標</label><input id="hit-x" type="range" min="0" max="296" value="90"><canvas width="360" height="200" role="img" aria-label="移動できる四角形Aと固定された四角形B">Aの右端がBの左端を超えると重なります。</canvas><output for="hit-x" aria-live="polite"></output><noscript>A.x が127〜269なら重なります。操作にはJavaScriptが必要です。</noscript></section><aside class="note"><strong>読み解くポイント</strong><p>比較は <code>&lt;</code> と <code>&gt;</code> なので、辺がぴったり触れるだけなら false です。見た目の光彩は当たり判定に含めません。</p>
 </aside>
 <h2 id="section-2">当たり判定の四角形を作る</h2>
-<figure class="code-block"><figcaption><span>game.html · L932–932</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L932-L932">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L932–932"><code>function playerRect() { return { x: player.x - 13, y: PLAYER_Y, w: 26, h: 16 }; }</code></pre></figure>
-<figure class="code-block"><figcaption><span>game.html · L943–949</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L943-L949">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L943–949"><code>function alienRectInto(a, out) {
+<figure class="code-block"><figcaption><span>game.html · L968–968</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L968-L968">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L968–968"><code>function playerRect() { return { x: player.x - 13, y: PLAYER_Y, w: 26, h: 16 }; }</code></pre></figure>
+<figure class="code-block"><figcaption><span>game.html · L979–999</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L979-L999">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L979–999"><code>function formationY() {
+  // 登場時の降下を描画と当たり判定に共用。着地を待たずに撃ち始められる。
+  const u = Math.max(0, (bannerT - 0.68) / 0.62);
+  return form.oy - 310 * u * u;
+}
+
+function homeRectInto(a, out) {
   const t = TYPES[a.type];
-  if (a.flight) { out.x = a.flight.x; out.y = a.flight.y; }
-  else { out.x = form.ox + a.c * CELL_W + (CELL_W - t.w) / 2; out.y = form.oy + a.r * CELL_H; }
+  out.x = form.ox + a.c * CELL_W + (CELL_W - t.w) / 2;
+  out.y = formationY() + a.r * CELL_H + (a.dy || 0);
   out.w = t.w; out.h = t.h;
   return out;
+}
+function alienRectInto(a, out) {
+  if (!a.flight) return homeRectInto(a, out);
+  const t = TYPES[a.type];
+  out.x = a.flight.x; out.y = a.flight.y;
+  out.w = a.flight.leader ? ACE_IMG.width : t.w;
+  out.h = a.flight.leader ? ACE_IMG.height : t.h;
+  return out;
 }</code></pre></figure>
-<p>自機の判定は幅26、高さ16の本体だけです。敵は編隊内なら行・列から、突入中なら <code>flight</code> の座標から判定範囲を作ります。この関数を共通にすることで、飛び方が変わっても弾の判定を共用できます。</p>
+<p>自機の判定は幅26、高さ16の本体だけです。敵は編隊内なら行・列と列ごとの高さの差 <code>dy</code> から、飛行中なら <code>flight</code> の座標から判定範囲を作ります。この関数を共通にすることで、飛び方が変わっても弾の判定を共用できます。</p>
 <h2 id="section-3">計算途中のオブジェクトを再利用する</h2>
 <p>弾と敵の組み合わせを調べる処理では、<code>SCRATCH</code> に結果を書き込みます。大量の一時オブジェクトを作らないための工夫です。次の呼び出しで上書きされるため、保存せずその場で使います。独立した結果が必要な箇所では <code>alienRect()</code> を使います。</p>
 <aside class="exercise"><strong>確かめてみよう</strong><p>スライダーを126にすると、Aの右端は190になり、Bの左端に接します。127にしたときと判定を比べてください。</p>

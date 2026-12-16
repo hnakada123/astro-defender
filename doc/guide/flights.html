@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>編隊から突入する敵 | ASTRO DEFENDER ソースコード解説</title>
-  <meta name="description" content="敵に一時的な飛行状態を追加し、急降下・ジグザグ・横方向の突入を切り替えます。">
+  <meta name="description" content="金の隊長機と僚機の連鎖撃破、3種類の単独飛行、最後の3体の突入を扱います。">
   <link rel="stylesheet" href="../guide.css?v=20261010-1">
   <script src="../guide.js?v=20261010-1" defer></script>
   <link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
@@ -69,18 +69,49 @@
 </nav></details>
 <main id="main" class="doc-main">
 <nav class="breadcrumb" aria-label="現在の位置"><a href="../source.html">ソースコード解説</a> / 16 編隊から突入する敵</nav>
-<article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 16 · 全23項目</p><h1>編隊から突入する敵</h1><p class="lead">敵に一時的な飛行状態を追加し、急降下・ジグザグ・横方向の突入を切り替えます。</p><p class="source-ref">主な参照先：launchFlight / updateFlights / alienRectInto / flightT / DIVER_SHOT_WAVE</p></header>
+<article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 16 · 全23項目</p><h1>編隊から突入する敵</h1><p class="lead">金の隊長機と僚機の連鎖撃破、3種類の単独飛行、最後の3体の突入を扱います。</p><p class="source-ref">主な参照先：launchSquad / updateSquad / breakSquad / launchFlight / updateFlights / rushX</p></header>
+<h2 id="squad">編隊から4機を選ぶ</h2>
+<figure class="shot"><img src="../img/play.png" alt="金の隊長機に3機の緑の僚機が続いている。" width="960" height="1280" loading="lazy"><figcaption>先頭が隊長機です。金の点線でつながった僚機も同時に倒せます。</figcaption></figure>
+<p>通常ウェーブでは敵が50体、36体、22体以下になったところで、最大3回の発進を試みます。<code>launchSquad()</code> は各列の最前列から4機を選びます。残った列が4本未満なら奥の機体も加えます。元の50体の一部なので、発進や帰還で <code>aliveN</code> を変更する必要はありません。</p>
+<p><code>updateSquad()</code> は隊長機と僚機に同じ軌道を使い、1機ごとに0.21秒ずつ遅らせます。V字編隊では画面を横切り、二山の編隊では片側で折り返します。三日月形では弧を描き、段違いの編隊では上下に波打ちます。最後の0.65秒は各機の座標を移動中の編隊の位置に近づけます。</p>
+<h2 id="ace">隊長機を撃破するとどうなるか</h2>
+<figure class="code-block"><figcaption><span>game.html · L1450–1469</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1450-L1469">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1450–1469"><code>function breakSquad(x, y) {
+  const members = squad.members;
+  squad = null; aceWait = 0.7;
+  aceHits++; totalAces++;
+  const bonus = ACE_BONUS + (aceHits === ACE_THRESHOLDS.length ? ACE_SWEEP : 0);
+  addScore(bonus);
+  const points = [{ x, y }];
+  for (const a of members) {
+    if (!a.alive) continue;
+    const r = alienRect(a);
+    points.push({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+    killAlien(a, r);
+  }
+  arcFlash = { points, life: 0.32 };
+  const label = aceHits === ACE_THRESHOLDS.length ? &quot;ALL ACES!&quot; : &quot;ACE!&quot;;
+  popup(clamp(x, 98, W - 98), y + 42, `${label} +${bonus}`, GOLD, 16);
+  spawnRing(x, y, GOLD, 240, 0.44);
+  shake = Math.max(shake, 0.18); freezeT = 0.055;
+  [660, 990, 1320].forEach((hz, i) =&gt; beep({ f0: hz, dur: 0.09, delay: 0.06 * i, type: &quot;triangle&quot;, vol: 0.16 }));
+}</code></pre></figure>
+<p><code>killAlien()</code> は撃破した敵の <code>alive</code> を先に false にします。<code>breakSquad()</code> は生き残った僚機だけを同じ関数に渡すので、隊長機や撃破済みの僚機を二度数えません。通常の得点とコンボに加え、1機100点、3機目はさらに700点です。クリア画面の合計はすでに加算したボーナスの内訳です。</p>
 <h2 id="section-1">同じ敵に飛行データを付け足す</h2>
-<figure class="code-block"><figcaption><span>game.html · L1326–1330</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1326-L1330">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1326–1330"><code>function launchFlight(a, mode) {
+<figure class="code-block"><figcaption><span>game.html · L1471–1480</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1471-L1480">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1471–1480"><code>function launchFlight(a, mode) {
   const r = alienRect(a);
   a.flight = { x: r.x, y: r.y, startX: r.x, t: 0, warning: 0.65, mode, phase: &quot;exit&quot;,
     vx: clamp((player.x - r.x) * 0.5, -90, 90), side: r.x &lt; W / 2 ? -1 : 1 };
+  if (mode === &quot;rush&quot;) {
+    a.flight.target = player.x - r.w / 2;
+    a.flight.startY = r.y;
+    beep({ f0: 440, f1: 220, dur: 0.16, type: &quot;triangle&quot;, vol: 0.12 });
+  }
 }</code></pre></figure>
 <p>突入用の別の敵を作るのではなく、元の敵へ <code>flight</code> を付けます。編隊の行と列は残したまま、現在座標、経過時間、0.65秒の予告、飛び方、左右の向きなどを保存します。予告中も編隊の共通移動から外れます。</p>
 <h2 id="section-2">3種類の軌道</h2>
 <div class="table-wrap" tabindex="0" role="region" aria-label="モード・位置の更新"><table><thead><tr><th scope="col">モード</th><th scope="col">位置の更新</th></tr></thead><tbody><tr><th scope="row"><code>dive</code></th><td>下へ進みながら、開始時に決めた横速度を加える</td></tr><tr><th scope="row"><code>zigzag</code></th><td><code>Math.sin(f.t * 5) * 54</code> で左右に揺れながら降下</td></tr><tr><th scope="row"><code>flank</code></th><td>一度横へ退場し、自機の少し上の高さから横切る</td></tr></tbody></table></div>
-<p>突入はウェーブ2以降で、ボス戦と開始バナー中には発生しません。候補は生きていてまだ飛行していない敵です。同時に飛べる数と発生間隔はウェーブに応じて変化します。モードは3種類を順番に使います。</p>
-<figure class="code-block"><figcaption><span>game.html · L1347–1368</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1347-L1368">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1347–1368"><code>    const speed = Math.min(260, 155 + wave * 7);
+<p>単独の急降下・ジグザグ・横方向の突入はウェーブ2以降で、ボス戦と開始バナー中には発生しません。候補は生きていてまだ飛行していない敵です。同時に飛べる数と発生間隔はウェーブに応じて変化します。モードは3種類を順番に使います。</p>
+<figure class="code-block"><figcaption><span>game.html · L1516–1542</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1516-L1542">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1516–1542"><code>    const speed = Math.min(260, 155 + wave * 7);
     if (f.mode === &quot;flank&quot; &amp;&amp; f.phase === &quot;exit&quot;) {
       f.x += f.side * speed * dt;
       if (f.x &lt; -30 || f.x &gt; W + 30) {
@@ -88,9 +119,14 @@
         f.x = f.side &lt; 0 ? -28 : W + 4;
       }
     } else {
-      f.y += speed * dt;
-      if (f.mode === &quot;zigzag&quot;) f.x = clamp(f.startX + Math.sin(f.t * 5) * 54, 5, W - 29);
-      else f.x += (f.mode === &quot;flank&quot; ? -f.side * speed * 1.5 : f.vx) * dt;
+      if (f.mode === &quot;rush&quot;) {
+        f.x = rushX(f, f.t);
+        f.y = f.startY + (PLAYER_Y - f.startY) * f.t / RUSH_DURATION;
+      } else {
+        f.y += speed * dt;
+        if (f.mode === &quot;zigzag&quot;) f.x = clamp(f.startX + Math.sin(f.t * 5) * 54, 5, W - 29);
+        else f.x += (f.mode === &quot;flank&quot; ? -f.side * speed * 1.5 : f.vx) * dt;
+      }
       // ウェーブ 11 からは、降下の途中で(自機から 200px 以上離れているうちに)自機を狙って 1 発撃つ。
       if (wave &gt;= DIVER_SHOT_WAVE &amp;&amp; !f.shot &amp;&amp; f.y &gt; PLAYER_Y - 320 &amp;&amp; f.y &lt; PLAYER_Y - 200 &amp;&amp;
           f.x &gt; 0 &amp;&amp; f.x &lt; W - 24 &amp;&amp; eBullets.length &lt; maxEnemyBullets()) {
@@ -103,11 +139,18 @@
     }
     if (state !== &quot;play&quot;) return;</code></pre></figure>
 <p>ウェーブ11 (<code>DIVER_SHOT_WAVE</code>) からは、降下の途中で自機を狙って1発撃ちます。撃つのは自機から200〜320 px上にいる間だけなので、弾が届くまでに避ける時間があります。<code>f.shot</code> に撃ったことを記録して、1回の突入で1発に限ります。画面の外にいる間と、画面内の敵弾が上限に達しているときは撃たず、範囲内にいる間に上限が空けば撃ちます。弾は編隊の狙い撃ちと同じ <code>enemyShot()</code> で作ります（「<a href="formation.html">07 敵の編隊とウェーブ生成</a>」）。</p>
+<h2 id="rush">最後の3体の進路を予告する</h2>
+<figure class="shot"><img src="../img/rush.png" alt="残り3体のうち1体から赤い点線が自機まで伸びている。" width="960" height="1280" loading="lazy"><figcaption>自機の位置は予告開始時に固定します。予告中に移動しても点線は動きません。</figcaption></figure>
+<p>ウェーブ1から残り3体以下で小隊がいないとき、まだ編隊にいて自機から165 pxより上の敵が順番に突入します。予告は0.65秒、発進間隔は0.95秒。<code>rushX()</code> は点線と実際の進路を同じ式で計算します。横移動は1.1秒で終わるので、自機の高さに到達するまでの残り0.62秒はまっすぐ降下します。</p>
+<figure class="code-block"><figcaption><span>game.html · L1483–1486</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1483-L1486">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1483–1486"><code>function rushX(f, t) {
+  const u = Math.min(1, t / 1.1);
+  return f.startX + (f.target - f.startX) * u * (2 - u);
+}</code></pre></figure>
 <h2 id="section-3">画面外へ出たら編隊へ戻す</h2>
-<p>飛行範囲から出た敵は <code>a.flight = null</code> に戻します。次の当たり判定・描画では、元の行と列に現在の編隊原点を足した位置を使います。敵は生存したままなので、撃破するまでウェーブが続きます。</p>
+<p>飛行範囲から出た敵は <code>a.flight = null</code> に戻します。次の当たり判定・描画では、元の行と列に列ごとの高さの差と現在の編隊原点を足した位置を使います。敵は生存したままなので、撃破するまでウェーブが続きます。</p>
 <aside class="note"><strong>読み解くポイント</strong><p>編隊の地上侵入は即ゲームオーバーですが、突入中の敵との接触は <code>damagePlayer()</code> による通常のダメージです。同じ見た目の敵でも、状態に応じてルールが変わります。</p>
 </aside>
-<aside class="exercise"><strong>確かめてみよう</strong><p><code>alienRectInto()</code>、<code>formBounds()</code>、<code>refreshFormLayer()</code> の <code>flight</code> 判定を追い、移動・衝突・描画の切り替えが一致していることを確認してください。</p>
+<aside class="exercise"><strong>確かめてみよう</strong><p><code>alienRectInto()</code>、<code>formBounds()</code>、<code>refreshFormLayer()</code> を読み、飛行中の敵の座標と、編隊に戻る位置をどこで使い分けているか調べてみましょう。</p>
 </aside>
 </article>
 <nav class="page-nav" aria-label="前後の項目">

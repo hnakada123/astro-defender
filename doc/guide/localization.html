@@ -71,7 +71,7 @@
 <nav class="breadcrumb" aria-label="現在の位置"><a href="../source.html">ソースコード解説</a> / 19 日本語・英語と設定の保存</nav>
 <article class="article"><header class="article-header"><p class="eyebrow">CHAPTER 19 · 全23項目</p><h1>日本語・英語と設定の保存</h1><p class="lead">文言を辞書に集め、CanvasとHTMLの表示をまとめて切り替えます。</p><p class="source-ref">主な参照先：STRINGS / detectLang / T / applyLang / localStorage</p></header>
 <h2 id="section-1">アドレスの指定と保存済みの設定を優先する</h2>
-<figure class="code-block"><figcaption><span>game.html · L172–184</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L172-L184">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L172–184"><code>function detectLang() {
+<figure class="code-block"><figcaption><span>game.html · L176–188</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L176-L188">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L176–188"><code>function detectLang() {
   // 共有された ?lang=en などのアドレスで開いた時は、その言語を保存した設定より優先する(保存はしない)。
   try {
     const asked = /[?&amp;]lang=([a-z]+)/.exec(location.search)?.[1];
@@ -86,13 +86,13 @@
 }</code></pre></figure>
 <p>アドレスに <code>?lang=en</code> などが付いていて、その言語が辞書にあれば、それを最優先にします（共有された英語のリンクから開いた場合など。保存はしません）。次に、ブラウザに保存した値が辞書に存在すればそれを採用します。保存値がなければブラウザの言語を調べ、<code>ja</code> で始まれば日本語、それ以外は英語です。ストレージが使えなくても検出処理を続けます。</p>
 <h2 id="section-2">固定文言も、値を埋め込む文言も同じ入口にする</h2>
-<figure class="code-block"><figcaption><span>game.html · L189–192</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L189-L192">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L189–192"><code>function T(key, ...args) {
+<figure class="code-block"><figcaption><span>game.html · L193–196</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L193-L196">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L193–196"><code>function T(key, ...args) {
   const v = STRINGS[lang][key];
   return typeof v === &quot;function&quot; ? v(...args) : v;
 }</code></pre></figure>
 <p><code>STRINGS</code> の値は、普通の文字列だけでなく関数にもできます。ゲージやボムの残数を埋め込む文言は関数にし、<code>T()</code> が必要な引数を渡します。呼び出し元は文字列か関数かを意識する必要がありません。操作説明の <code>hint</code> は4行分の配列で、<code>applyLang()</code> が改行タグでつないで表示します。</p>
 <h2 id="section-3">切り替えるときに更新するもの</h2>
-<figure class="code-block"><figcaption><span>game.html · L1440–1457</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1440-L1457">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1440–1457"><code>function applyLang(next) {
+<figure class="code-block"><figcaption><span>game.html · L1614–1631</span><a href="https://github.com/hnakada123/astro-defender/blob/main/game.html#L1614-L1631">ソースを見る ↗</a></figcaption><pre tabindex="0" aria-label="game.html · L1614–1631"><code>function applyLang(next) {
   if (next &amp;&amp; next !== lang) {
     lang = next;
     try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
