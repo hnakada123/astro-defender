@@ -5,7 +5,9 @@
 This project follows [Semantic Versioning](https://semver.org/).
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [4.0.0] - 2026-12-16
+
+Version 4.0.0 changes how you fight both formations and bosses. Target a gold ace to take down its entire squad. Every fifth wave, send a golden star back at Lumina to stun her and deal double damage.
 
 ### Added
 
@@ -162,6 +164,7 @@ First official release.
 - A beginner-friendly source code guide (Japanese / English)
 - Version number in the bottom-right corner of the title screen
 
+[4.0.0]: https://github.com/hnakada123/astro-defender/releases/tag/v4.0.0
 [3.1.0]: https://github.com/hnakada123/astro-defender/releases/tag/v3.1.0
 [3.0.0]: https://github.com/hnakada123/astro-defender/releases/tag/v3.0.0
 [2.0.0]: https://github.com/hnakada123/astro-defender/releases/tag/v2.0.0

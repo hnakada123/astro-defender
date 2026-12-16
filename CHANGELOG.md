@@ -5,7 +5,9 @@
 このプロジェクトは[セマンティック バージョニング](https://semver.org/lang/ja/)に従います。
 書式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) を参考にしています。
 
-## [Unreleased]
+## [4.0.0] - 2026-12-16
+
+通常ウェーブとボス戦の攻略が変わるメジャーアップデート。編隊戦では金の隊長機を狙うと小隊をまとめて倒せる。5ウェーブごとに現れる新ボス「ルミナ」には、金の星を撃ち返して攻撃のチャンスを作ろう。
 
 ### 追加
 
@@ -162,6 +164,7 @@
 - 初学者向けソースコード解説ページ（日本語 / 英語）
 - タイトル画面右下のバージョン表示
 
+[4.0.0]: https://github.com/hnakada123/astro-defender/releases/tag/v4.0.0
 [3.1.0]: https://github.com/hnakada123/astro-defender/releases/tag/v3.1.0
 [3.0.0]: https://github.com/hnakada123/astro-defender/releases/tag/v3.0.0
 [2.0.0]: https://github.com/hnakada123/astro-defender/releases/tag/v2.0.0
