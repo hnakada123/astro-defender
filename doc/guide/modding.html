@@ -2,6 +2,8 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; script-src 'sha256-+iTfiMhmFSLrcug6LbCeAahUp1gmZq57oPi8KUs3T5g=' 'self'; style-src 'self'">
+  <script data-frame-guard>if (self !== top) { document.documentElement.hidden = true; document.documentElement.inert = true; location.replace("about:blank"); }</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>改造するときの着眼点 | ASTRO DEFENDER ソースコード解説</title>
@@ -79,6 +81,7 @@
 <p>ルミナの初期体力は <code>LUMINA_HP</code>、ひるみの長さは <code>STUN_TIME</code>、触手の半幅は <code>STING_RADIUS</code> です。ひるみを短くする場合は、星を撃ち返した位置からルミナの正面まで戻り、レーザーを当てる時間が残るか確認しましょう。弾数を変えるときは <code>moveStar()</code> と <code>fireFan()</code>、レベルごとの予告は <code>WAVE_NEWS</code> を見ます。</p>
 <h2 id="section-4">変更を確かめる順番</h2>
 <ol class="flow"><li><strong>1. 小さく変更</strong><small>まず定数や関数を1つ変える</small></li><li><strong>2. ルールを確認</strong><small><code>node --test tests/*.test.cjs</code></small></li><li><strong>3. 画面で確認</strong><small>入力・表示・音・画面端を試す</small></li></ol>
+<p>HTML 内の JavaScript や CSS を変更したら、リポジトリのルートで <code>node scripts/csp.cjs</code> を実行します。ブラウザが変更後のコードを実行できるように、CSP のハッシュを更新するためです。</p>
 <p>表示の変更は実際のブラウザで、ルールの変更は再現できるテストで確認します。行番号付きのコード抜粋はテストで元ファイルと照合するため、行がずれたら日本語版と英語版の両方を更新します。配布する際にバージョンを上げる場合は、<code>VERSION</code>、README、CHANGELOGの説明も合わせて更新します。</p>
 <aside class="exercise"><strong>確かめてみよう</strong><p>コンボの猶予だけを変え、得点計算の式を変えずに遊びやすさがどう変わるか観察してみましょう。</p>
 </aside>

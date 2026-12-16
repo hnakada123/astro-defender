@@ -2,16 +2,18 @@
 const { readFileSync, mkdirSync, writeFileSync } = require("node:fs");
 const { resolve, dirname } = require("node:path");
 const { execFileSync } = require("node:child_process");
+const { securePage } = require("../../scripts/csp.cjs");
 
 const read = file => readFileSync(resolve(__dirname, file), "utf8");
+// v3.1.0 の比較対象。タグが移動しても、試遊・テストするコードは変えない。
+const baseCommit = "b8e9c2b131e10137b4c69890a78e96549130f275";
 function build() {
-  // 比較対象は、本編へのルミナ採用前に試遊した v3.1.0 に固定する。
-  const base = execFileSync("git", ["show", "v3.1.0:game.html"], { cwd: __dirname, encoding: "utf8" });
-  const match = base.match(/<script>([\s\S]*?)<\/script>/);
+  const base = execFileSync("git", ["--no-replace-objects", "show", baseCommit + ":game.html"], { cwd: __dirname, encoding: "utf8" });
+  const match = base.match(/<script\s*>([\s\S]*?)<\/script\s*>/i);
   if (!match) throw new Error("game.html のスクリプトが見つかりません");
   const engine = match[1].replaceAll('"astro-defender-', '"boss-trial-');
   const script = [engine, read("lumina.js"), read("art.js"), read("trial.js")].join("\n");
-  return read("screen.html").replace("<!-- game -->", () => "<script>" + script + "</script>");
+  return securePage(read("screen.html").replace("<!-- game -->", () => "<script>" + script + "</script>"));
 }
 
 if (require.main === module) {
